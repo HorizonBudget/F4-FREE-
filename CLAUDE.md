@@ -36,5 +36,15 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 - Feet keep a fixed right angle to the shin, so they don't flip. The one exception is the ankle bend `ank()`: it flattens the foot by up to 30° when the shin leans forward (squats), and it is continuous.
 - Grounding happens every frame (`lowest()`, which counts the toes). Hands bend flat at the wrist (`handTip()`). When both keyframes have the hands down, the hands stay planted.
 
+## New recordings
+When David attaches a screen recording (or says he uploaded one to the repo):
+1. Extract frames with `ffmpeg` into `reference/frames/`.
+2. Use subagents to read each workout's stations from the frames.
+3. Map each station to an existing move. Build any new move right away.
+4. Mark unreadable stations as `null` (shown as "Unknown"). Don't ask.
+5. Run `npm run check` and the screenshots. Have a subagent compare them against the recording.
+6. Commit and push to `main`, then republish the artifact (page and changed files).
+7. Report in as few words as possible, for example: "Added Empire, Liberty. 3 new moves. Goat #4 unknown."
+
 ## Next up
 - David will record more videos. Add the exercises for the workouts that still have `ex:null`.
