@@ -1,0 +1,40 @@
+# F45 At-Home Workout Library
+
+A single self-contained page (`index.html`) that lists David's F45 at-home workouts the way the app does. Every station shows an animated 3D stick figure.
+
+Published artifact: https://claude.ai/artifact/PwtoD1XpGDLBHc7zjFSCFY
+
+## Where the project lives
+GitHub repo `f45-workouts` (private) is the home copy, and David works from Claude Code cloud sessions. After each change, republish `index.html` to the artifact above so the viewable page stays current. David is a beginner with git and GitHub, so give him very basic step-by-step instructions.
+
+The artifact also carries a full copy of the files, as a backup. The page is `index.html`. Every other file below is published alongside it at the same path (`CLAUDE.md`, `package.json`, `tools/*`, `reference/**`).
+- To work on it, read the artifact. Pull the files you need with `Artifact` `action:"read"` + `path`/`paths`; they land in the scratchpad. Edit them there.
+- To save, republish to the same URL with `files` for anything that changed. A publish that leaves files out keeps them.
+- Node isn't installed. Run checks in the built-in browser: serve the folder with `python -m http.server`, then use `javascript_tool` against the page globals (`P`, `M`, `PREP`, `sample`, `fk3`, `lowest`).
+
+## Layout
+- `index.html` is the source of truth. It contains the data, the poses, the engine and the UI.
+- `tools/check.js` is the anatomy checker. It flags elbows or knees that bend backward (flex below -8 or above 160). Run `npm run check`; empty output means it passed.
+- `tools/shot.js` checks that every move and pose key exists, then takes screenshots of the list and a few detail views (they land in the current directory). Run `npm run shots`.
+- `reference/frames/` holds frames extracted from the original screen recording.
+- `reference/engine3d.original.js` is the engine before it was spliced into index.html. It is for reference only; edit the engine in index.html.
+
+## Data model (inside index.html)
+- `W` is the list of workouts: `{id, name, ex:[[displayName, moveKey]|null...]}`. Workouts with `ex:null` were not opened in the recording yet.
+- `BADGE` sets each workout's colored initials badge.
+- `P` is the pose dictionary. Poses are built with `S(torsoAngle, arms, legs, extra)` and `mk(basePose, overrides)`. `F` (`v:1`) is the base front-view pose.
+  - Angles: 0 means pointing down. 90 means forward in the sagittal plane, or outward in the frontal plane.
+  - Each limb is `[upper, lower]`. `pa1`, `pa2`, `pl1` and `pl2` blend each limb's plane (0 = sagittal, 1 = frontal).
+  - `r` is torso twist.
+  - Machine poses use `fixed:[x,y]` to set the hip in world coordinates.
+- `M` is the movement dictionary: `moveKey -> {f:[poseNames], d:secondsPerTransition, scene?}`.
+- The camera is a fixed three-quarter view (yaw -35°, pitch 17°). Figures are drawn back to front by depth.
+
+## Conventions
+- David likes very brief replies.
+- After any pose change, run `npm run check`. Then look at the screenshots to confirm it reads right.
+- Feet keep a fixed right angle to the shin, so they don't flip. The one exception is the ankle bend `ank()`: it flattens the foot by up to 30° when the shin leans forward (squats), and it is continuous.
+- Grounding happens every frame (`lowest()`, which counts the toes). Hands bend flat at the wrist (`handTip()`). When both keyframes have the hands down, the hands stay planted.
+
+## Next up
+- David will record more videos. Add the exercises for the workouts that still have `ex:null`.

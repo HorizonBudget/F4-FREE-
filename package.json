@@ -1,0 +1,9 @@
+{
+  "name": "f45-workouts",
+  "private": true,
+  "scripts": {
+    "check": "node tools/check.js",
+    "shots": "node tools/shot.js"
+  },
+  "devDependencies": { "playwright": "^1.47.0" }
+}
