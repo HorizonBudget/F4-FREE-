@@ -175,6 +175,11 @@ P.hingeFly = S(100,{a1:[-105,-105],a2:[-100,-100]},"hinge");
 P.hingeTri = S(100,{a1:[-80,5],a2:[-76,5]},"hinge");
 P.hingeKick = S(100,{a1:[-80,-80],a2:[-76,-76]},"hinge");
 P.swingLow = S(118,{a1:[-25,-30],a2:[-22,-28]},"swing");
+// single-arm snatch: hike between the legs, hip drive, high pull (elbow high, bell by the face), lockout, drop
+P.snHike = S(116,{a1:[-33,-37],a2:[-14,-18]},"swing");
+P.snDrive = S(183,{a1:[38,42],a2:[-12,-9]},"stand");
+P.snPull = S(180,{a1:[98,186],a2:[-6,-3],pa1:.3},"stand");
+P.snDrop = S(158,{a1:[42,50],a2:[-8,-5]},{l1:[22,-12],l2:[18,-14]});
 P.skierLow = S(115,{a1:[-55,-45],a2:[-50,-40]},"swing");
 P.skiPull = S(118,{a1:[-15,-20],a2:[-12,-18]},"swing");
 P.gmStand = S(180,"neck","stand");
@@ -310,7 +315,7 @@ const M = {
  strictburpee:{f:["stand","frog","kick","plank","plankLow","plank","kick","frog","air"],d:.33},
  nojumpburpee:{f:["stand","frog","kick","plank","kick","frog"],d:.33},
  halfburpee:{f:["frog","kick","plank","kick"],d:.23},
- snatch:{f:["hinge","overNear"],d:.75},
+ snatch:{f:["snHike","snDrive","snPull","overNear","overNear","snDrop"],d:.3},
  clean:{f:["hinge","rackNear"],d:.75},
  situp:{f:["crunchDown","situpUp"],d:.75},
  situpstraight:{f:["sDown","sUp"],d:.85},
