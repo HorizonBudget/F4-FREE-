@@ -5,7 +5,7 @@ A single self-contained page (`index.html`) that lists David's F45 at-home worko
 Published artifact: https://claude.ai/artifact/PwtoD1XpGDLBHc7zjFSCFY
 
 ## Where the project lives
-GitHub repo `f45-workouts` (private) is the home copy, and David works from Claude Code cloud sessions. After each change, republish `index.html` to the artifact above so the viewable page stays current. David is a beginner with git and GitHub, so give him very basic step-by-step instructions.
+GitHub repo `HorizonBudget/F4-FREE-` (https://github.com/HorizonBudget/F4-FREE-) is the home copy, and David works from Claude Code cloud sessions. After each change, republish `index.html` to the artifact above so the viewable page stays current. David is a beginner with git and GitHub, so give him very basic step-by-step instructions.
 
 The artifact also carries a full copy of the files, as a backup. The page is `index.html`. Every other file below is published alongside it at the same path (`CLAUDE.md`, `package.json`, `tools/*`, `reference/**`).
 - To work on it, read the artifact. Pull the files you need with `Artifact` `action:"read"` + `path`/`paths`; they land in the scratchpad. Edit them there.
