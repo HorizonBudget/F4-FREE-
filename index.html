@@ -69,6 +69,51 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tile.missing .num{background:var(--line)}
 .empty{border:1px dashed var(--line);border-radius:8px;padding:22px;color:var(--muted);margin-top:16px}
 @media (prefers-reduced-motion:reduce){.play{display:none}}
+/* workout timer: setup page, then a full-screen run view. --ph is the phase color (work amber, rest green). */
+.acts{display:flex;gap:8px;align-items:center}
+.start{font:600 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;background:var(--accent);border:1px solid var(--accent);color:var(--ink);border-radius:4px;padding:8px 11px;cursor:pointer}
+.start:focus-visible,.step button:focus-visible,.bigbtn:focus-visible,.ctrl:focus-visible,.endbtn:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.fields{margin-top:6px;border-top:1px solid var(--line)}
+.field{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.field .lbl{font-weight:600;font-size:16px}
+.field small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:500 24px/1 var(--body);cursor:pointer;display:grid;place-items:center;touch-action:manipulation}
+.step button:disabled{opacity:.35;cursor:default}
+.step output{min-width:66px;text-align:center;font:700 26px/1 var(--display);font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;color:var(--muted);font-size:14px}
+.total b{color:var(--fg);font:700 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.bigbtn{display:block;width:100%;margin-top:18px;padding:17px;border:0;border-radius:6px;background:var(--accent);color:var(--ink);font:700 21px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;touch-action:manipulation}
+.bigbtn.ghost{background:var(--surface);color:var(--fg);border:1px solid var(--line);margin-top:10px}
+.run{--ph:var(--accent);position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.run.rest{--ph:#4cc38a}
+.run-in{flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
+.run-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px;gap:8px;color:var(--muted);font:600 13px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.run-top .r{text-align:right}
+.endbtn{justify-self:start;font:600 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;background:none;border:1px solid var(--line);color:var(--fg);border-radius:4px;padding:8px 11px;cursor:pointer}
+.phase{text-align:center;font:700 26px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--ph);margin:6px 0 12px}
+.stage{flex:1 1 0;min-height:110px;container-type:size;display:grid;place-items:center}
+.stage .tile{width:min(100cqw,100cqh);border-radius:6px}
+.run.rest .stage .tile{width:min(80cqw,80cqh)}
+.stage .num{top:8px;left:8px;height:24px;font-size:13px}
+.run.rest .stage .num{background:#4cc38a;color:var(--ink);letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.rname{text-align:center;font-weight:600;font-size:18px;line-height:1.25;margin:12px 0 0;min-height:2.5em;text-wrap:balance}
+.rname small{display:block;color:var(--muted);font:600 12px/1.4 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.clock{text-align:center;font:700 clamp(64px,min(34vw,16dvh),170px)/1 var(--display);font-variant-numeric:tabular-nums;margin:6px 0 10px}
+.run.paused .clock{opacity:.4}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--ph)}
+.ctrls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:12px;padding-top:16px}
+.ctrl{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.ctrl.main{width:76px;height:76px;border:0;background:var(--ph);color:var(--ink)}
+.ctrl svg{width:24px;height:24px}
+.ctrl.main svg{width:32px;height:32px}
+.done{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding-bottom:12px}
+.done h2{margin:0;font:700 64px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.done p{color:var(--muted);margin:10px 0 22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats div{background:var(--surface);border-radius:6px;padding:12px 6px;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.stats b{display:block;color:var(--fg);font:700 26px/1.1 var(--display);letter-spacing:0;font-variant-numeric:tabular-nums}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -588,7 +633,7 @@ const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.name]||["#333","#fff","?"];return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${m}</div>`;};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-function stopAnim(){cancelAnimationFrame(raf);raf=0;if(io){io.disconnect();io=null;}figures=[];visible.clear();}
+function stopAnim(){cancelAnimationFrame(raf);raf=0;if(io){io.disconnect();io=null;}figures=[];visible.clear();stopRun();}
 
 function renderList(){
   stopAnim();
@@ -623,7 +668,7 @@ function renderDetail(w){
     <div class="meta"><span class="tag${w.type==="Recovery"?" rec":""}">${w.type}</span>${w.dur?`<span>${w.dur}</span>`:""}${w.ex?`<span>· ${w.ex.length} stations</span>`:""}</div>
     ${props.size?`<div class="equip">${[...props].map(k=>`<span>${EQUIP[k]}</span>`).join("")}</div>`:""}
   </div></section>
-  ${w.ex?`<div class="sechead"><h3>Stations</h3><button class="play" id="play">${playing?"Pause":"Play"}</button></div>
+  ${w.ex?`<div class="sechead"><h3>Stations</h3><div class="acts"><button class="play" id="play">${playing?"Pause":"Play"}</button>${w.ex.some(Boolean)?`<button class="start" id="start">Start workout</button>`:""}</div></div>
   <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}</div></div>`
     :`<div class="station"><div class="tile missing"><span class="num">${i+1}</span>Not readable in the recording</div><div class="label" style="color:var(--muted)">Unknown</div></div>`).join("")}</div>
   ${w.note?`<p class="note">${w.note}</p>`:""}
@@ -632,6 +677,7 @@ function renderDetail(w){
   document.getElementById("back").onclick=()=>{history.length>1&&location.hash?history.back():(location.hash="");};
   if(!w.ex) {window.scrollTo(0,0);return;}
   document.getElementById("play").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play";if(playing)loop();};
+  const st=document.getElementById("start");if(st)st.onclick=()=>{navd=true;location.hash=w.id+"/start";};
   const tiles=[...app.querySelectorAll(".tile[data-i]")];
   figures=tiles.map((t,k)=>{const i=+t.dataset.i;const f=buildFigure(t.querySelector("canvas"),w.ex[i]);f.offset=k*0.37;f.el=t;drawFigure(f,f.mv.d*0.5+f.offset);return f;});
   io=new IntersectionObserver(ents=>ents.forEach(en=>{const f=figures.find(x=>x.el===en.target);if(!f)return;en.isIntersecting?visible.add(f):visible.delete(f);}),{rootMargin:"80px"});
@@ -645,10 +691,169 @@ function loop(){
   const step=now=>{const t=now/1000;visible.forEach(f=>drawFigure(f,t+f.offset));raf=requestAnimationFrame(step);};
   raf=requestAnimationFrame(step);
 }
+/* ---------------- interval timer ---------------- */
+// The runner only consumes a plan: [{kind:"work"|"rest", secs, ex?:[name,move], n?, of?, round?, rounds?}].
+// makePlan builds one from a station list + settings; custom workouts can hand the runner any such list later.
+const TDEF={work:60,rest:30,rounds:1}, TLIM={work:[5,600,5],rest:[0,300,5],rounds:[1,10,1]};
+let tset={...TDEF}, navd=false, pending=null, run=null, actx=null, wl=null;
+try{const s=JSON.parse(localStorage.getItem("hw-timer")||"null");if(s)for(const k in TDEF)if(Number.isFinite(s[k]))tset[k]=Math.min(TLIM[k][1],Math.max(k==="rest"?0:1,Math.round(s[k])));}catch(e){}
+function makePlan(stations,o){
+  const list=stations.filter(Boolean), plan=[];  // unknown (null) stations are skipped
+  for(let r=1;r<=o.rounds;r++) list.forEach((ex,i)=>{
+    if(plan.length&&o.rest>0) plan.push({kind:"rest",secs:o.rest});
+    plan.push({kind:"work",ex,secs:o.work,n:i+1,of:list.length,round:r,rounds:o.rounds});
+  });
+  return plan;
+}
+const planSecs=p=>p.reduce((a,s)=>a+s.secs,0);
+const mmss=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
+const fmtSecs=t=>t<60?t+"s":mmss(t);
+const tnow=()=>Date.now();  // wall clock, so the timer catches up after the phone sleeps
+const ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10-6.4a1 1 0 0 0 0-1.72l-10-6.4A1 1 0 0 0 8 5.6z"/></svg>';
+const ICON_NEXT='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13l10-6.5z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>';
+const ICON_PREV='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.5v13L9 12z"/><rect x="5" y="5" width="3" height="14" rx="1"/></svg>';
+
+// sound: Web Audio beeps, unlocked on the Start tap (iOS needs a gesture)
+function audioOn(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=="running")actx.resume();tone(actx.currentTime,440,.03,.0001);}catch(e){actx=null;}}
+function tone(at,f,dur,vol){
+  const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
+  o.connect(g).connect(actx.destination);o.start(at);o.stop(at+dur+.03);return {g,at};
+}
+const doneTone=at=>[880,1100,1320].map((f,n)=>tone(at+n*.18,f,n===2?.7:.18,.32));
+// queue 3-2-1 beeps and the switch tone for the next few phase ends on the audio clock (exact, survives throttled timers)
+function sched(){
+  unsched();if(!actx||!run||run.paused||run.done)return;
+  const now=actx.currentTime;let end=now+stepLeft();
+  for(let j=run.i;j<run.plan.length&&j<run.i+6;j++){
+    if(j>run.i) end+=run.plan[j].secs;
+    const start=end-run.plan[j].secs;
+    [3,2,1].forEach(k=>{const at=end-k;if(at>=now-.02&&at>=start-.02)run.q.push(tone(Math.max(at,now),880,.13,.3));});
+    if(j===run.plan.length-1) run.q.push(...doneTone(end)); else run.q.push(tone(end,run.plan[j+1].kind==="work"?1320:660,.6,.35));
+  }
+}
+function unsched(){if(!run)return;const t=actx?actx.currentTime:0;run.q.forEach(n=>{if(n.at>t+.005)try{n.g.disconnect();}catch(e){}});run.q=[];}
+// screen wake lock, re-acquired when the tab comes back
+async function wakeOn(){try{if(navigator.wakeLock&&!wl&&document.visibilityState==="visible"){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null;});}}catch(e){wl=null;}}
+function wakeOff(){try{if(wl)wl.release();}catch(e){}wl=null;}
+document.addEventListener("visibilitychange",()=>{if(!run||run.done||document.visibilityState!=="visible")return;wakeOn();try{if(actx&&actx.state!=="running")actx.resume();}catch(e){}runTick();sched();});
+
+function renderSetup(w){
+  stopAnim();
+  const list=w.ex.filter(Boolean), skip=w.ex.length-list.length;
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" id="back" aria-label="Back to ${esc(w.name)}">${ICON_BACK}</button><h1>Start workout</h1><span></span></header>
+  <section class="hero">${badge(w)}<div style="min-width:0"><h2>${esc(w.name)}${w.ver?` <span class="ver" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-size:15px">${w.ver}</span>`:""}</h2>
+    <div class="meta"><span>${list.length} stations</span>${skip?`<span>· ${skip} unknown skipped</span>`:""}</div></div></section>
+  <div class="fields">${[["work","Work","Per station"],["rest","Rest","Between stations"],["rounds","Rounds","All stations, start to finish"]].map(([k,l,h])=>`
+    <div class="field"><div class="lbl" id="l-${k}">${l}<small>${h}</small></div>
+    <div class="step" role="group" aria-labelledby="l-${k}"><button data-k="${k}" data-d="-1" aria-label="Less ${l.toLowerCase()}">−</button><output id="v-${k}" aria-live="polite"></output><button data-k="${k}" data-d="1" aria-label="More ${l.toLowerCase()}">+</button></div></div>`).join("")}
+  </div>
+  <div class="total"><span>Total time</span><b id="ttotal"></b></div>
+  <button class="bigbtn" id="go">Start</button>`;
+  const upd=()=>{
+    for(const k in TDEF){document.getElementById("v-"+k).textContent=k==="rounds"?tset[k]:fmtSecs(tset[k]);
+      app.querySelectorAll(`[data-k=${k}]`).forEach(b=>b.disabled=b.dataset.d<0?tset[k]<=TLIM[k][0]:tset[k]>=TLIM[k][1]);}
+    document.getElementById("ttotal").textContent=mmss(planSecs(makePlan(w.ex,tset)));
+  };
+  app.querySelectorAll(".step button").forEach(b=>b.onclick=()=>{const k=b.dataset.k,[lo,hi,st]=TLIM[k];
+    tset[k]=Math.min(hi,Math.max(lo,(b.dataset.d>0?Math.floor(tset[k]/st)+1:Math.ceil(tset[k]/st)-1)*st));upd();
+    try{localStorage.setItem("hw-timer",JSON.stringify(tset));}catch(e){}});
+  document.getElementById("back").onclick=()=>{navd?history.back():location.replace("#"+w.id);};
+  document.getElementById("go").onclick=()=>{audioOn();try{localStorage.setItem("hw-timer",JSON.stringify(tset));}catch(e){}
+    pending={w,plan:makePlan(w.ex,tset)};location.replace("#"+w.id+"/run");};
+  upd();window.scrollTo(0,0);
+}
+
+function stepLeft(){return run.plan[run.i].secs-((run.paused||tnow())-run.t0)/1000;}
+function renderRun(w){
+  stopAnim();
+  if(!pending||pending.w!==w||!pending.plan.length){location.replace("#"+w.id+"/start");return;}  // reload or forward: go via setup
+  run={w,plan:pending.plan,i:0,t0:tnow(),began:tnow(),paused:0,done:false,q:[],fig:null,c:-1,iv:0};pending=null;
+  app.innerHTML=`<div class="run" id="run"><div class="run-in" id="runin">
+    <div class="run-top"><button class="endbtn" id="end">End</button><span id="rround"></span><span class="r" id="rpos"></span></div>
+    <div class="phase" id="rphase"></div>
+    <div class="stage" id="rstage"></div>
+    <div class="rname" id="rname"></div>
+    <div class="clock" id="rclock" role="timer"></div>
+    <div class="prog"><i id="rprog"></i></div>
+    <div class="ctrls"><button class="ctrl" id="rback" aria-label="Back one step">${ICON_PREV}</button><button class="ctrl main" id="rpause" aria-label="Pause">${ICON_PAUSE}</button><button class="ctrl" id="rskip" aria-label="Skip forward">${ICON_NEXT}</button></div>
+  </div></div>`;
+  const el=id=>document.getElementById(id);
+  run.el={run:el("run"),clock:el("rclock"),prog:el("rprog"),pause:el("rpause")};
+  el("end").onclick=()=>{if(run.i===0&&tnow()-run.began<5000||confirm("End this workout?"))leaveRun();};
+  el("rpause").onclick=togglePause;
+  el("rskip").onclick=()=>goStep(run.i+1);
+  el("rback").onclick=()=>goStep(run.i-1);
+  showStep();sched();wakeOn();
+  run.iv=setInterval(runTick,250);  // keeps time when rAF is throttled; the display is driven by rAF below
+  raf=requestAnimationFrame(runFrame);
+}
+function leaveRun(){navd?history.back():location.replace("#"+(run?run.w.id:""));}
+function stopRun(){if(!run)return;clearInterval(run.iv);unsched();wakeOff();run=null;}
+function showStep(){
+  const s=run.plan[run.i], nx=s.kind==="work"?s:run.plan.slice(run.i+1).find(x=>x.kind==="work"), el=id=>document.getElementById(id);
+  run.el.run.classList.toggle("rest",s.kind!=="work");
+  el("rphase").textContent=(s.kind==="work"?"Work":"Rest")+(run.paused?" · Paused":"");
+  el("rround").textContent=nx&&nx.rounds?`Round ${nx.round} / ${nx.rounds}`:"";
+  el("rpos").textContent=nx&&nx.of?`${nx.n} / ${nx.of}`:"";
+  el("rname").innerHTML=nx?`${s.kind==="work"?"":"<small>Next up</small>"}${esc(nx.ex[0])}`:"";
+  el("rstage").innerHTML=nx?`<div class="tile"><canvas role="img" aria-label="${esc(nx.ex[0])} stick figure"></canvas><span class="num">${s.kind==="work"?nx.n||"":"Next up"}</span></div>`:"";
+  run.fig=null;figures=[];run.c=-1;
+  if(nx){const f=buildFigure(el("rstage").querySelector("canvas"),nx.ex);f.offset=0;figures=[f];run.fig=f;drawFigure(f,f.mv.d*.5);}
+  paint();
+}
+function paint(){
+  const s=run.plan[run.i], left=Math.max(0,stepLeft()), c=Math.ceil(left-1e-6);
+  if(c!==run.c){run.c=c;run.el.clock.textContent=c>=60?mmss(c):c;}
+  run.el.prog.style.width=(100*(1-left/s.secs)).toFixed(2)+"%";
+}
+function runTick(){
+  if(!run||run.done)return;
+  if(!run.paused){let moved=false;
+    while(stepLeft()<=0){if(run.i>=run.plan.length-1)return finish(false);run.t0+=run.plan[run.i].secs*1000;run.i++;moved=true;}  // catch up whole steps
+    if(moved){showStep();sched();}
+  }
+  paint();
+}
+function runFrame(now){
+  runTick();if(!run||run.done)return;
+  if(run.fig&&!reduce&&!run.paused) drawFigure(run.fig,now/1000);
+  raf=requestAnimationFrame(runFrame);
+}
+function goStep(i){
+  if(!run||run.done)return;
+  if(i>=run.plan.length) return finish(true);
+  run.i=Math.max(0,i);run.t0=tnow();if(run.paused)run.paused=run.t0;
+  showStep();sched();
+}
+function togglePause(){
+  if(!run||run.done)return;
+  audioOn();
+  if(run.paused){run.t0+=tnow()-run.paused;run.paused=0;sched();}else{run.paused=tnow();unsched();}
+  const p=!!run.paused;run.el.run.classList.toggle("paused",p);
+  run.el.pause.innerHTML=p?ICON_PLAY:ICON_PAUSE;run.el.pause.setAttribute("aria-label",p?"Resume":"Pause");
+  document.getElementById("rphase").textContent=(run.plan[run.i].kind==="work"?"Work":"Rest")+(p?" · Paused":"");
+}
+function finish(manual){
+  run.done=true;clearInterval(run.iv);cancelAnimationFrame(raf);raf=0;run.fig=null;figures=[];
+  if(manual){unsched();if(actx)run.q.push(...doneTone(actx.currentTime+.02));}
+  wakeOff();
+  const w=run.w, works=run.plan.filter(s=>s.kind==="work"), rounds=works.length?works[works.length-1].rounds||1:0;
+  run.el.run.classList.remove("rest","paused");
+  document.getElementById("runin").innerHTML=`
+    <div class="run-top"><span></span><span></span><span></span></div>
+    <div class="done"><h2>Done</h2><p>${esc(w.name)}${w.ver?" · "+esc(w.ver):""}</p>
+      <div class="stats"><div><b>${works.length}</b>Sets</div><div><b>${rounds}</b>${rounds===1?"Round":"Rounds"}</div><div><b>${mmss((tnow()-run.began)/1000)}</b>Time</div></div>
+      <button class="bigbtn" id="exit">Back to stations</button><button class="bigbtn ghost" id="again">Go again</button></div>`;
+  document.getElementById("exit").onclick=leaveRun;
+  document.getElementById("again").onclick=()=>location.replace("#"+w.id+"/start");
+}
 function route(){
-  const id=location.hash.replace("#","");
+  const [id,sub]=location.hash.replace("#","").split("/");
   const w=W.find(x=>x.id===id);
-  if(w) renderDetail(w); else renderList();
+  if(w&&w.ex&&sub==="start") renderSetup(w); else if(w&&w.ex&&sub==="run") renderRun(w); else if(w) renderDetail(w); else renderList();
 }
 window.addEventListener("hashchange",route);
 let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{const t=performance.now()/1000;figures.forEach(f=>{sizeCanvas(f);drawFigure(f,t+f.offset);});},150);});
