@@ -128,8 +128,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .inp:focus{outline:2px solid var(--accent);outline-offset:1px}
 .ed-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .ed-row{padding:12px 0;border-bottom:1px solid var(--line)}
-.ed-name{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-.ed-name .num{position:static}
+.ed-name{display:grid;grid-template-columns:60px 1fr;gap:12px;align-items:center;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.ed-name .tile .num{top:3px;left:3px;min-width:18px;height:18px;padding:0 4px;font-size:11px}
+.ed-name .tile.missing{padding:0;font:700 20px/1 var(--display)}
 .ed-name.unk{color:var(--muted)}
 .ed-acts{display:flex;gap:6px;align-items:center;margin-top:10px}
 .ed-acts .sp{flex:1}
@@ -605,6 +606,17 @@ function sizeCanvas(fig){
   const dpr=Math.min(window.devicePixelRatio||1,2), w=Math.max(80,Math.round(fig.cv.clientWidth*dpr));
   fig.cv.width=w; fig.cv.height=w;
 }
+// bounds of a move over its whole cycle (body, plus a fixed machine), so a small tile can zoom in without clipping
+function frameBox(fig){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  const put=(p,sc,r)=>{const q=proj(p);x0=Math.min(x0,q[0]+sc-r);x1=Math.max(x1,q[0]+sc+r);y0=Math.min(y0,q[1]+GY-r);y1=Math.max(y1,q[1]+GY+r);};
+  const n=fig.mv.f.length*8, scn=fig.scFixed!=null&&SC[fig.scene];
+  for(let i=0;i<n;i++){const s=sample(fig.mv,fig.mv.d*fig.mv.f.length*i/n),J=fk3(s),sc=fig.scFixed!=null?fig.scFixed:s.sc;
+    for(const j in J)put(add(J[j],[s.ox,s.oy,s.oz]),sc,j==="head"?6:fig.prop&&/^A[12]$/.test(j)?6:3);put([s.ox,0,s.oz],sc,3);}
+  if(scn){scn.lines.forEach(([a,b])=>{put(a,fig.scFixed,2);put(b,fig.scFixed,2);});scn.circles.forEach(([c,r])=>put(c,fig.scFixed,r+1));}
+  const z=Math.max(1,Math.min(1.8,100/(x1-x0),100/(y1-y0)));
+  return {z,cx:(x0+x1)/2,cy:(y0+y1)/2};
+}
 function drawFigure(fig,time){
   const {ctx,cv}=fig, s=sample(fig.mv,time), J=fk3(s), off=[s.ox,s.oy,s.oz];
   const sc=fig.scFixed!=null?fig.scFixed:s.sc;
@@ -612,6 +624,7 @@ function drawFigure(fig,time){
   const W={},S={};for(const k in J){W[k]=add(J[k],off);S[k]=P2(W[k]);}
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
   const k=cv.width/104; ctx.setTransform(k,0,0,k,2*k,8*k); ctx.lineCap="round"; ctx.lineJoin="round";
+  if(fig.thumb){const b=fig.box||(fig.box=frameBox(fig));ctx.setTransform(k*b.z,0,0,k*b.z,k*(52-b.z*b.cx),k*(52-b.z*b.cy));}  // thumbnails: zoom to fit the whole move
   const line=(a,b,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();};
   const flat=(c,r,col)=>{const g=P2(c);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(g[0],g[1],r,r*sP*1.7,0,0,7);ctx.fill();};
   // floor: shadow, scene, sliders
@@ -945,7 +958,7 @@ function renderEditor(w){
   <label class="flbl" for="wname">Name</label><input class="inp" id="wname" maxlength="40" autocomplete="off" value="${esc(w.name)}">
   <div class="sechead"><h3>Stations</h3><span class="count">${ex.length}</span></div>
   ${ex.length?`<ol class="ed-list">${ex.map((e,i)=>`<li class="ed-row">
-    <div class="ed-name${e?"":" unk"}"><span class="num">${i+1}</span><span>${e?esc(e[0]):"Unknown"}</span></div>
+    <div class="ed-name${e?"":" unk"}"><div class="tile${e?"":" missing"}"${e?` data-k="${i}"`:""}>${e?`<canvas aria-hidden="true"></canvas>`:"?"}<span class="num">${i+1}</span></div><span>${e?esc(e[0]):"Unknown"}</span></div>
     <div class="ed-acts" data-i="${i}">
       <button class="ib" data-a="up" aria-label="Move station ${i+1} up"${i?"":" disabled"}>${ICON_UP}</button>
       <button class="ib" data-a="down" aria-label="Move station ${i+1} down"${i<ex.length-1?"":" disabled"}>${ICON_DOWN}</button>
@@ -973,9 +986,18 @@ function renderEditor(w){
   if($("reset")) $("reset").onclick=()=>{if(!confirm(`Reset ${w.bn} to the original stations? Your changes will be lost.`))return;
     const b=BASE.find(x=>x.id===w.id);w.name=b.name;w.ex=b.ex&&b.ex.map(e=>e&&e.slice());save(w);renderEditor(w);};
   window.scrollTo(0,0);
+  thumbs([...app.querySelectorAll(".ed-name .tile[data-k]")],t=>w.ex[+t.dataset.k],null);
+}
+// small animated previews: each figure is built when its tile first scrolls into view, and only visible ones animate
+function thumbs(tiles,exOf,root){
+  io=new IntersectionObserver(ents=>ents.forEach(en=>{const t=en.target;let f=t._f;
+    if(!en.isIntersecting){if(f)visible.delete(f);return;}
+    if(!f){f=t._f=buildFigure(t.querySelector("canvas"),exOf(t));f.thumb=true;f.offset=figures.length*.37;f.el=t;figures.push(f);drawFigure(f,f.mv.d*.5+f.offset);}
+    visible.add(f);}),{root,rootMargin:"120px"});
+  tiles.forEach(t=>io.observe(t));loop();
 }
 
-// exercise picker: every exercise in the library, searchable; previews are built lazily as rows scroll into view
+// exercise picker: every exercise in the library, searchable, each with a preview
 function openPicker(w,i){
   stopAnim();
   const pk=document.createElement("div"), lc=CATALOG.map(c=>c[0].toLowerCase());
@@ -987,7 +1009,7 @@ function openPicker(w,i){
   app.appendChild(pk);
   const q=pk.querySelector("#pkq"), list=pk.querySelector("#pkl"), items=[...list.querySelectorAll(".pk-item")];
   const close=k=>{stopAnim();
-    if(k==null){pk.remove();const b=i<0?document.getElementById("add"):app.querySelector(`[data-i="${i}"] [data-a="swap"]`);if(b)b.focus({preventScroll:true});return;}
+    if(k==null){const y=scrollY;renderEditor(w);scrollTo(0,y);const b=i<0?document.getElementById("add"):app.querySelector(`[data-i="${i}"] [data-a="swap"]`);if(b)b.focus({preventScroll:true});return;}
     const [n,m]=CATALOG[k];
     if(i<0)(w.ex=w.ex||[]).push([n,m]); else w.ex[i]=w.ex[i]&&w.ex[i][2]?[n,m,w.ex[i][2]]:[n,m];  // a swap keeps the station's time
     save(w);const y=scrollY;renderEditor(w);
@@ -997,12 +1019,8 @@ function openPicker(w,i){
   items.forEach(b=>b.onclick=()=>close(+b.dataset.k));
   q.oninput=()=>{const ws=q.value.toLowerCase().split(/\s+/).filter(Boolean);let n=0;
     items.forEach((b,k)=>{const hit=ws.every(x=>lc[k].includes(x));b.hidden=!hit;n+=hit;});pk.querySelector("#pk0").hidden=n>0;};
-  io=new IntersectionObserver(ents=>ents.forEach(en=>{const t=en.target;let f=t._f;
-    if(!en.isIntersecting){if(f)visible.delete(f);return;}
-    if(!f){const k=+t.parentNode.dataset.k;f=t._f=buildFigure(t.querySelector("canvas"),CATALOG[k]);f.offset=k*.37;f.el=t;figures.push(f);drawFigure(f,f.mv.d*.5+f.offset);}
-    visible.add(f);}),{root:list,rootMargin:"120px"});
-  items.forEach(b=>io.observe(b.querySelector(".tile")));
-  q.focus({preventScroll:true});loop();
+  thumbs(items.map(b=>b.querySelector(".tile")),t=>CATALOG[+t.parentNode.dataset.k],list);
+  q.focus({preventScroll:true});
 }
 
 applyStore();
