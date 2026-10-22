@@ -919,10 +919,11 @@ function autoBadge(name){
 function applyStore(){
   W.length=0;
   BASE.forEach(b=>{const o=store.edits[b.id];W.push(o?{...b,name:String(o.name||b.name),ex:okEx(o.ex),edited:true}:{...b,ex:b.ex&&b.ex.map(e=>e&&e.slice())});});
-  store.custom.forEach(c=>{if(c&&typeof c.id==="string")W.push({id:c.id,name:String(c.name||"Untitled"),ver:"",type:"Custom",dur:"",ex:okEx(c.ex)||[],custom:true});});
+  store.custom.forEach(c=>{if(c&&typeof c.id==="string"&&Array.isArray(c.ex)&&c.ex.length)W.push({id:c.id,name:String(c.name||"Untitled"),ver:"",type:"Custom",dur:"",ex:okEx(c.ex)||[],custom:true});});
 }
 function save(w){
-  if(w.custom){const c={id:w.id,name:w.name,ex:w.ex},i=store.custom.findIndex(x=>x.id===w.id);i<0?store.custom.push(c):store.custom[i]=c;}
+  if(w.custom){const c={id:w.id,name:w.name,ex:w.ex},i=store.custom.findIndex(x=>x.id===w.id);
+    if(!w.ex.length) store.custom=store.custom.filter(x=>x.id!==w.id); else i<0?store.custom.push(c):store.custom[i]=c;}  // not kept until it has a station
   else{const b=BASE.find(x=>x.id===w.id);
     if(!b.ex&&w.ex&&!w.ex.length) w.ex=null;
     w.edited=!(w.name===b.name&&JSON.stringify(w.ex)===JSON.stringify(b.ex));  // matches the original again: drop the override
@@ -931,7 +932,7 @@ function save(w){
 }
 function newW(){
   const w={id:"c-"+Date.now().toString(36),name:"New workout",ver:"",type:"Custom",dur:"",ex:[],custom:true};
-  W.push(w);save(w);enav=false;location.hash=w.id+"/edit";
+  W.push(w);enav=false;location.hash=w.id+"/edit";
 }
 const doneEdit=w=>{enav?history.back():location.replace("#"+w.id);};
 
@@ -1005,8 +1006,11 @@ function openPicker(w,i){
 }
 
 applyStore();
+// a custom workout left with no stations is dropped once its editor closes
+function prune(keep){W.filter(w=>w.custom&&!w.ex.length&&w.id!==keep).forEach(w=>{W.splice(W.indexOf(w),1);store.custom=store.custom.filter(x=>x.id!==w.id);persist();});}
 function route(){
   const [id,sub]=location.hash.replace("#","").split("/");
+  prune(sub==="edit"?id:null);
   const w=W.find(x=>x.id===id);
   if(w&&sub==="edit") renderEditor(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="start") renderSetup(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="run") renderRun(w); else if(w) renderDetail(w); else renderList();
 }
