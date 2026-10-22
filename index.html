@@ -606,16 +606,21 @@ function sizeCanvas(fig){
   const dpr=Math.min(window.devicePixelRatio||1,2), w=Math.max(80,Math.round(fig.cv.clientWidth*dpr));
   fig.cv.width=w; fig.cv.height=w;
 }
-// bounds of a move over its whole cycle (body, plus a fixed machine), so a small tile can zoom in without clipping
+// thumbnail framing: render the whole cycle once, zoomed out on a scratch canvas, and fit what was drawn (head, toes, hands,
+// props, machine; not the faint shadow) with 8% padding on each side. Cached per exercise.
+const BOXES=new Map();
 function frameBox(fig){
-  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  const put=(p,sc,r)=>{const q=proj(p);x0=Math.min(x0,q[0]+sc-r);x1=Math.max(x1,q[0]+sc+r);y0=Math.min(y0,q[1]+GY-r);y1=Math.max(y1,q[1]+GY+r);};
-  const n=fig.mv.f.length*8, scn=fig.scFixed!=null&&SC[fig.scene];
-  for(let i=0;i<n;i++){const s=sample(fig.mv,fig.mv.d*fig.mv.f.length*i/n),J=fk3(s),sc=fig.scFixed!=null?fig.scFixed:s.sc;
-    for(const j in J)put(add(J[j],[s.ox,s.oy,s.oz]),sc,j==="head"?6:fig.prop&&/^A[12]$/.test(j)?6:3);put([s.ox,0,s.oz],sc,3);}
-  if(scn){scn.lines.forEach(([a,b])=>{put(a,fig.scFixed,2);put(b,fig.scFixed,2);});scn.circles.forEach(([c,r])=>put(c,fig.scFixed,r+1));}
-  const z=Math.max(1,Math.min(1.8,100/(x1-x0),100/(y1-y0)));
-  return {z,cx:(x0+x1)/2,cy:(y0+y1)/2};
+  const key=fig.key, hit=key&&BOXES.get(key);if(hit)return hit;
+  const N=104, cv=document.createElement("canvas");cv.width=cv.height=N;
+  const g={...fig,cv,ctx:cv.getContext("2d",{willReadFrequently:true}),box:{z:.5,cx:50,cy:44}};  // 2 frame units per pixel, covers x -54..154, y -60..148
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const n=fig.mv.f.length*8;
+  for(let i=0;i<n;i++){drawFigure(g,fig.mv.d*fig.mv.f.length*i/n);const d=g.ctx.getImageData(0,0,N,N).data;
+    for(let q=3;q<d.length;q+=4)if(d[q]>24){const x=(q>>2)%N,y=(q>>2)/N|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+  let b={z:1,cx:50,cy:44};
+  if(x1>=x0){x0=x0*2-54;x1=x1*2-52;y0=y0*2-60;y1=y1*2-58;
+    b={z:Math.max(.6,Math.min(2,104*.84/(x1-x0),104*.84/(y1-y0))),cx:(x0+x1)/2,cy:(y0+y1)/2};}
+  if(key)BOXES.set(key,b);
+  return b;
 }
 function drawFigure(fig,time){
   const {ctx,cv}=fig, s=sample(fig.mv,time), J=fk3(s), off=[s.ox,s.oy,s.oz];
@@ -992,7 +997,7 @@ function renderEditor(w){
 function thumbs(tiles,exOf,root){
   io=new IntersectionObserver(ents=>ents.forEach(en=>{const t=en.target;let f=t._f;
     if(!en.isIntersecting){if(f)visible.delete(f);return;}
-    if(!f){f=t._f=buildFigure(t.querySelector("canvas"),exOf(t));f.thumb=true;f.offset=figures.length*.37;f.el=t;figures.push(f);drawFigure(f,f.mv.d*.5+f.offset);}
+    if(!f){const ex=exOf(t);f=t._f=buildFigure(t.querySelector("canvas"),ex);f.thumb=true;f.key=ex[0]+"|"+ex[1];f.offset=figures.length*.37;f.el=t;figures.push(f);drawFigure(f,f.mv.d*.5+f.offset);}
     visible.add(f);}),{root,rootMargin:"120px"});
   tiles.forEach(t=>io.observe(t));loop();
 }
