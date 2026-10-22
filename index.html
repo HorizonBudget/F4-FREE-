@@ -94,7 +94,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .phase{text-align:center;font:700 26px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--ph);margin:6px 0 12px}
 .stage{flex:1 1 0;min-height:110px;container-type:size;display:grid;place-items:center}
 .stage .tile{width:min(100cqw,100cqh);border-radius:6px}
-.run.rest .stage .tile{width:min(80cqw,80cqh)}
+/* rest: next-up tile at half the work size. The stage takes half the height, and the freed space centers phase..clock above the progress bar. */
+.run.rest .stage{flex-grow:.5}
+.run.rest .stage .tile{width:min(50cqw,100cqh)}
+.run.rest .phase,.run.rest .prog{margin-top:auto}
 .stage .num{top:8px;left:8px;height:24px;font-size:13px}
 .run.rest .stage .num{background:#4cc38a;color:var(--ink);letter-spacing:.06em;text-transform:uppercase;font-size:12px}
 .rname{text-align:center;font-weight:600;font-size:18px;line-height:1.25;margin:12px 0 0;min-height:2.5em;text-wrap:balance}
@@ -805,9 +808,8 @@ function showStep(){
   el("rpos").textContent=nx&&nx.of?`${nx.n} / ${nx.of}`:"";
   el("rname").innerHTML=nx?`${s.kind==="work"?"":"<small>Next up</small>"}${esc(nx.ex[0])}`:"";
   el("rstage").innerHTML=nx?`<div class="tile"><canvas role="img" aria-label="${esc(nx.ex[0])} stick figure"></canvas><span class="num">${s.kind==="work"?nx.n||"":"Next up"}</span></div>`:"";
-  run.fig=null;figures=[];run.c=-1;
+  run.fig=null;figures=[];run.c=-1;paint();  // fill the clock first so the canvas is sized against the final layout
   if(nx){const f=buildFigure(el("rstage").querySelector("canvas"),nx.ex);f.offset=0;figures=[f];run.fig=f;drawFigure(f,f.mv.d*.5);}
-  paint();
 }
 function paint(){
   const s=run.plan[run.i], left=Math.max(0,stepLeft()), c=Math.ceil(left-1e-6);
