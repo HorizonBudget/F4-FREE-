@@ -114,6 +114,37 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stats div{background:var(--surface);border-radius:6px;padding:12px 6px;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .stats b{display:block;color:var(--fg);font:700 26px/1.1 var(--display);letter-spacing:0;font-variant-numeric:tabular-nums}
+/* editing: Edited/Custom markers, the station editor and the exercise picker (a full-screen layer over the editor) */
+.tag.cus{background:#6b4fc8}
+.tag.ed{background:none;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.barbtn{justify-self:end;min-width:44px;height:44px;padding:0 4px;border:0;background:none;color:var(--accent);font:600 13px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:8px}
+.barbtn:focus-visible,.ib:focus-visible,.tsel:focus-visible,.pk-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.label small{color:var(--accent);font-weight:600;white-space:nowrap}
+.flbl{display:block;margin:18px 0 6px;color:var(--muted);font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.inp{display:block;width:100%;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);font:500 17px var(--body)}
+.inp:focus{outline:2px solid var(--accent);outline-offset:1px}
+.ed-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.ed-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.ed-name{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.ed-name .num{position:static}
+.ed-name.unk{color:var(--muted)}
+.ed-acts{display:flex;gap:6px;align-items:center;margin-top:10px}
+.ed-acts .sp{flex:1}
+.ib{flex:none;width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.ib svg{width:20px;height:20px}
+.ib:disabled{opacity:.3;cursor:default}
+.ib.del{color:#ff8a8a}
+.tsel{flex:1;min-width:0;max-width:160px;height:44px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 16px var(--body)}
+.bigbtn.danger{background:none;color:#ff8a8a;border:1px solid #5b2f45;margin-top:28px;font-size:18px}
+.picker{position:fixed;inset:0;z-index:20;background:var(--bg)}
+.pk-in{height:100%;max-width:860px;margin:0 auto;display:flex;flex-direction:column;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.pk-in .bar{position:static;padding-top:env(safe-area-inset-top,0px)}
+.pk-in .inp{margin:12px 0 6px;flex:none}
+.pk-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 max(24px,env(safe-area-inset-bottom,0px))}
+.pk-item{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;width:100%;min-height:64px;padding:4px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.pk-item:hover{background:var(--surface)}
+.pk-item[hidden]{display:none}
+.pk-item .tile{width:56px}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -635,8 +666,10 @@ let filter="Weighted", playing=!reduce, figures=[], visible=new Set(), raf=0, io
 try{const f=localStorage.getItem("hw-filter");if(f)filter=f;}catch(e){}
 
 const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.name]||["#333","#fff","?"];return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${m}</div>`;};
+const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.bn]||autoBadge(w.name);return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${esc(m)}</div>`;};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tags=w=>`<span class="tag${w.type==="Recovery"?" rec":w.custom?" cus":""}">${w.type}</span>${w.edited?`<span class="tag ed">Edited</span>`:""}`;
+const ICON_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
 function stopAnim(){cancelAnimationFrame(raf);raf=0;if(io){io.disconnect();io=null;}figures=[];visible.clear();stopRun();}
 
@@ -645,22 +678,24 @@ function renderList(){
   const items=W.filter(w=>filter==="All"||w.type===filter);
   const captured=items.filter(w=>w.ex).length;
   app.innerHTML=`
-  <header class="bar"><span></span><h1>Workouts</h1><span></span></header>
+  <header class="bar"><span></span><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="New workout">${ICON_PLUS}</button></header>
   <div class="filters" role="group" aria-label="Filter by type">
-    ${["Weighted","Recovery","All"].map(f=>`<button class="chip" id="chip-${f}" aria-pressed="${f===filter}" data-f="${f}">${f}</button>`).join("")}
-    <span class="count">${items.length} workouts · ${captured} with stations</span>
+    ${["Weighted","Recovery","Custom","All"].map(f=>`<button class="chip" id="chip-${f}" aria-pressed="${f===filter}" data-f="${f}">${f}</button>`).join("")}
+    <span class="count">${items.length} workout${items.length===1?"":"s"} · ${captured} with stations</span>
   </div>
   <div class="list">
     ${items.map(w=>`<button class="row${w.ex?"":" dim"}" data-id="${w.id}">
       ${badge(w)}
       <div style="min-width:0"><div class="name">${esc(w.name)}${w.ver?`<span class="ver">${w.ver}</span>`:""}</div>
-      <div class="meta"><span class="tag${w.type==="Recovery"?" rec":""}">${w.type}</span>${w.dur?`<span>${w.dur}</span>`:""}</div></div>
+      <div class="meta">${tags(w)}${w.dur?`<span>${w.dur}</span>`:""}</div></div>
       <div class="side">${w.ex?`<b>${w.ex.length}</b>stations`:"not captured"}</div>
     </button>`).join("")}
   </div>
-  <p class="note">Built from your screen recording of the at-home tab on Oct 20, 2026. Dimmed workouts were in the list but not opened, so their stations aren't known yet. The recording stopped scrolling at Triple Threat and partway into Recovery.</p>`;
+  ${items.length||filter!=="Custom"?"":`<div class="empty">No workouts of your own yet. Build one from any exercise in the library.<button class="bigbtn" id="new2">New workout</button></div>`}
+  ${filter==="Custom"?"":`<p class="note">Built from your screen recording of the at-home tab on Oct 20, 2026. Dimmed workouts were in the list but not opened, so their stations aren't known yet. The recording stopped scrolling at Triple Threat and partway into Recovery.</p>`}`;
   app.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filter=b.dataset.f;try{localStorage.setItem("hw-filter",filter);}catch(e){}renderList();});
   app.querySelectorAll(".row").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id;});
+  app.querySelectorAll("#new,#new2").forEach(b=>b.onclick=newW);
 }
 
 function renderDetail(w){
@@ -668,19 +703,21 @@ function renderDetail(w){
   const props=new Set();
   (w.ex||[]).forEach(e=>{if(!e)return;const p=propOf(e[0],e[1]);if(p)props.add(p.k);const s=sceneOf(e[0],e[1]);if(s)props.add(s);});
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn" id="back" aria-label="Back to workouts">${ICON_BACK}</button><h1>${esc(w.name)}</h1><span></span></header>
+  <header class="bar"><button class="iconbtn" id="back" aria-label="Back to workouts">${ICON_BACK}</button><h1>${esc(w.name)}</h1><button class="barbtn" id="edit">Edit</button></header>
   <section class="hero">${badge(w)}<div style="min-width:0"><h2>${esc(w.name)}${w.ver?` <span class="ver" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-size:15px">${w.ver}</span>`:""}</h2>
-    <div class="meta"><span class="tag${w.type==="Recovery"?" rec":""}">${w.type}</span>${w.dur?`<span>${w.dur}</span>`:""}${w.ex?`<span>· ${w.ex.length} stations</span>`:""}</div>
+    <div class="meta">${tags(w)}${w.dur?`<span>${w.dur}</span>`:""}${w.ex?`<span>· ${w.ex.length} stations</span>`:""}</div>
     ${props.size?`<div class="equip">${[...props].map(k=>`<span>${EQUIP[k]}</span>`).join("")}</div>`:""}
   </div></section>
-  ${w.ex?`<div class="sechead"><h3>Stations</h3><div class="acts"><button class="play" id="play">${playing?"Pause":"Play"}</button>${w.ex.some(Boolean)?`<button class="start" id="start">Start workout</button>`:""}</div></div>
-  <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}</div></div>`
+  ${w.ex&&w.ex.length?`<div class="sechead"><h3>Stations</h3><div class="acts"><button class="play" id="play">${playing?"Pause":"Play"}</button>${w.ex.some(Boolean)?`<button class="start" id="start">Start workout</button>`:""}</div></div>
+  <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}${e[2]?` <small>${fmtSecs(e[2])}</small>`:""}</div></div>`
     :`<div class="station"><div class="tile missing"><span class="num">${i+1}</span>Not readable in the recording</div><div class="label" style="color:var(--muted)">Unknown</div></div>`).join("")}</div>
   ${w.note?`<p class="note">${w.note}</p>`:""}
   <p class="note">Stick figures are simplified 3D views of each move, so use them as a reminder, not a form guide.</p>`
-  :`<div class="empty">This workout was in the list but wasn't opened in the recording, so its stations weren't captured. Record yourself opening it and scrolling to the bottom, and it can be added here.</div>`}`;
+  :w.ex?`<div class="empty">No stations yet. Tap Edit to add some.</div>`
+  :`<div class="empty">This workout was in the list but wasn't opened in the recording, so its stations weren't captured. Record yourself opening it and scrolling to the bottom, and it can be added here, or tap Edit to add stations yourself.</div>`}`;
   document.getElementById("back").onclick=()=>{history.length>1&&location.hash?history.back():(location.hash="");};
-  if(!w.ex) {window.scrollTo(0,0);return;}
+  document.getElementById("edit").onclick=()=>{enav=true;location.hash=w.id+"/edit";};
+  if(!w.ex||!w.ex.length) {window.scrollTo(0,0);return;}
   document.getElementById("play").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play";if(playing)loop();};
   const st=document.getElementById("start");if(st)st.onclick=()=>{navd=true;location.hash=w.id+"/start";};
   const tiles=[...app.querySelectorAll(".tile[data-i]")];
@@ -698,18 +735,19 @@ function loop(){
 }
 /* ---------------- interval timer ---------------- */
 // The runner only consumes a plan: [{kind:"work"|"rest", secs, ex?:[name,move], n?, of?, round?, rounds?}].
-// makePlan builds one from a station list + settings; custom workouts can hand the runner any such list later.
+// makePlan builds one from stations [{ex, secs?}|null] + settings; a station's own secs beats the global work time.
 const TDEF={work:60,rest:30,rounds:1}, TLIM={work:[5,600,5],rest:[0,300,5],rounds:[1,10,1]};
 let tset={...TDEF}, navd=false, pending=null, run=null, actx=null, wl=null;
 try{const s=JSON.parse(localStorage.getItem("hw-timer")||"null");if(s)for(const k in TDEF)if(Number.isFinite(s[k]))tset[k]=Math.min(TLIM[k][1],Math.max(k==="rest"?0:1,Math.round(s[k])));}catch(e){}
 function makePlan(stations,o){
   const list=stations.filter(Boolean), plan=[];  // unknown (null) stations are skipped
-  for(let r=1;r<=o.rounds;r++) list.forEach((ex,i)=>{
+  for(let r=1;r<=o.rounds;r++) list.forEach((s,i)=>{
     if(plan.length&&o.rest>0) plan.push({kind:"rest",secs:o.rest});
-    plan.push({kind:"work",ex,secs:o.work,n:i+1,of:list.length,round:r,rounds:o.rounds});
+    plan.push({kind:"work",ex:s.ex,secs:s.secs||o.work,n:i+1,of:list.length,round:r,rounds:o.rounds});
   });
   return plan;
 }
+const stationsOf=w=>(w.ex||[]).map(e=>e&&{ex:[e[0],e[1]],secs:e[2]});
 const planSecs=p=>p.reduce((a,s)=>a+s.secs,0);
 const mmss=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
 const fmtSecs=t=>t<60?t+"s":mmss(t);
@@ -746,12 +784,12 @@ document.addEventListener("visibilitychange",()=>{if(!run||run.done||document.vi
 
 function renderSetup(w){
   stopAnim();
-  const list=w.ex.filter(Boolean), skip=w.ex.length-list.length;
+  const list=w.ex.filter(Boolean), skip=w.ex.length-list.length, own=list.filter(e=>e[2]).length;
   app.innerHTML=`
   <header class="bar"><button class="iconbtn" id="back" aria-label="Back to ${esc(w.name)}">${ICON_BACK}</button><h1>Start workout</h1><span></span></header>
   <section class="hero">${badge(w)}<div style="min-width:0"><h2>${esc(w.name)}${w.ver?` <span class="ver" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-size:15px">${w.ver}</span>`:""}</h2>
     <div class="meta"><span>${list.length} stations</span>${skip?`<span>· ${skip} unknown skipped</span>`:""}</div></div></section>
-  <div class="fields">${[["work","Work","Per station"],["rest","Rest","Between stations"],["rounds","Rounds","All stations, start to finish"]].map(([k,l,h])=>`
+  <div class="fields">${[["work","Work","Per station"+(own?` · ${own} set their own`:"")],["rest","Rest","Between stations"],["rounds","Rounds","All stations, start to finish"]].map(([k,l,h])=>`
     <div class="field"><div class="lbl" id="l-${k}">${l}<small>${h}</small></div>
     <div class="step" role="group" aria-labelledby="l-${k}"><button data-k="${k}" data-d="-1" aria-label="Less ${l.toLowerCase()}">−</button><output id="v-${k}" aria-live="polite"></output><button data-k="${k}" data-d="1" aria-label="More ${l.toLowerCase()}">+</button></div></div>`).join("")}
   </div>
@@ -760,14 +798,14 @@ function renderSetup(w){
   const upd=()=>{
     for(const k in TDEF){document.getElementById("v-"+k).textContent=k==="rounds"?tset[k]:fmtSecs(tset[k]);
       app.querySelectorAll(`[data-k=${k}]`).forEach(b=>b.disabled=b.dataset.d<0?tset[k]<=TLIM[k][0]:tset[k]>=TLIM[k][1]);}
-    document.getElementById("ttotal").textContent=mmss(planSecs(makePlan(w.ex,tset)));
+    document.getElementById("ttotal").textContent=mmss(planSecs(makePlan(stationsOf(w),tset)));
   };
   app.querySelectorAll(".step button").forEach(b=>b.onclick=()=>{const k=b.dataset.k,[lo,hi,st]=TLIM[k];
     tset[k]=Math.min(hi,Math.max(lo,(b.dataset.d>0?Math.floor(tset[k]/st)+1:Math.ceil(tset[k]/st)-1)*st));upd();
     try{localStorage.setItem("hw-timer",JSON.stringify(tset));}catch(e){}});
   document.getElementById("back").onclick=()=>{navd?history.back():location.replace("#"+w.id);};
   document.getElementById("go").onclick=()=>{audioOn();try{localStorage.setItem("hw-timer",JSON.stringify(tset));}catch(e){}
-    pending={w,plan:makePlan(w.ex,tset)};location.replace("#"+w.id+"/run");};
+    pending={w,plan:makePlan(stationsOf(w),tset)};location.replace("#"+w.id+"/run");};
   upd();window.scrollTo(0,0);
 }
 
@@ -855,10 +893,120 @@ function finish(manual){
   document.getElementById("exit").onclick=leaveRun;
   document.getElementById("again").onclick=()=>location.replace("#"+w.id+"/start");
 }
+/* ---------------- custom workouts & edits ---------------- */
+// Saved on this device only, key "hw-custom": {edits:{[builtInId]:{name,ex}}, custom:[{id,name,ex}]}.
+// A station is [name, moveKey, secs?] (secs = its own work time), or null for unknown. Edits replace the original's name/ex; BASE keeps the originals.
+const BASE=W.map(w=>({...w,bn:w.name,ex:w.ex&&w.ex.map(e=>e&&e.slice())}));
+const CATALOG=(()=>{const m=new Map();BASE.forEach(w=>(w.ex||[]).forEach(e=>{if(e&&!m.has(e[0]))m.set(e[0],e[1]);}));return [...m].sort((a,b)=>a[0].localeCompare(b[0]));})();
+const TOPTS=[10,15,20,25,30,35,40,45,50,55,60,75,90,120,150,180,240,300];
+const ICON_UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+const ICON_DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const ICON_SWAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>';
+const ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg>';
+const ICON_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let store={edits:{},custom:[]}, enav=false;
+try{const s=JSON.parse(localStorage.getItem("hw-custom")||"null");if(s&&typeof s==="object")store={edits:s.edits&&typeof s.edits==="object"?s.edits:{},custom:Array.isArray(s.custom)?s.custom:[]};}catch(e){}
+const persist=()=>{try{localStorage.setItem("hw-custom",JSON.stringify(store));}catch(e){}};  // storage blocked: edits still last for this visit
+const okSt=e=>Array.isArray(e)&&typeof e[0]==="string"&&M[e[1]]?(e[2]>0?[e[0],e[1],Math.round(e[2])]:[e[0],e[1]]):null;  // anything malformed becomes unknown
+const okEx=a=>Array.isArray(a)?a.map(okSt):null;
+function autoBadge(name){
+  let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%360;
+  const ws=name.trim().split(/\s+/).filter(Boolean), m=ws.length>1?[...ws[0]][0]+[...ws[1]][0]:[...(ws[0]||"?")].slice(0,2).join("");
+  return [`hsl(${h} 42% 30%)`,`hsl(${h} 85% 86%)`,m.toUpperCase()];
+}
+function applyStore(){
+  W.length=0;
+  BASE.forEach(b=>{const o=store.edits[b.id];W.push(o?{...b,name:String(o.name||b.name),ex:okEx(o.ex),edited:true}:{...b,ex:b.ex&&b.ex.map(e=>e&&e.slice())});});
+  store.custom.forEach(c=>{if(c&&typeof c.id==="string")W.push({id:c.id,name:String(c.name||"Untitled"),ver:"",type:"Custom",dur:"",ex:okEx(c.ex)||[],custom:true});});
+}
+function save(w){
+  if(w.custom){const c={id:w.id,name:w.name,ex:w.ex},i=store.custom.findIndex(x=>x.id===w.id);i<0?store.custom.push(c):store.custom[i]=c;}
+  else{const b=BASE.find(x=>x.id===w.id);
+    if(!b.ex&&w.ex&&!w.ex.length) w.ex=null;
+    w.edited=!(w.name===b.name&&JSON.stringify(w.ex)===JSON.stringify(b.ex));  // matches the original again: drop the override
+    if(w.edited) store.edits[w.id]={name:w.name,ex:w.ex}; else delete store.edits[w.id];}
+  persist();
+}
+function newW(){
+  const w={id:"c-"+Date.now().toString(36),name:"New workout",ver:"",type:"Custom",dur:"",ex:[],custom:true};
+  W.push(w);save(w);enav=false;location.hash=w.id+"/edit";
+}
+const doneEdit=w=>{enav?history.back():location.replace("#"+w.id);};
+
+function renderEditor(w){
+  stopAnim();
+  const ex=w.ex||[];
+  const opts=s=>`<option value="">Default</option>`+[...new Set([...TOPTS,s].filter(Boolean))].sort((a,b)=>a-b).map(t=>`<option value="${t}"${t===s?" selected":""}>${fmtSecs(t)}</option>`).join("");
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" id="back" aria-label="Done editing">${ICON_BACK}</button><h1>Edit workout</h1><button class="barbtn" id="done">Done</button></header>
+  <label class="flbl" for="wname">Name</label><input class="inp" id="wname" maxlength="40" autocomplete="off" value="${esc(w.name)}">
+  <div class="sechead"><h3>Stations</h3><span class="count">${ex.length}</span></div>
+  ${ex.length?`<ol class="ed-list">${ex.map((e,i)=>`<li class="ed-row">
+    <div class="ed-name${e?"":" unk"}"><span class="num">${i+1}</span><span>${e?esc(e[0]):"Unknown"}</span></div>
+    <div class="ed-acts" data-i="${i}">
+      <button class="ib" data-a="up" aria-label="Move station ${i+1} up"${i?"":" disabled"}>${ICON_UP}</button>
+      <button class="ib" data-a="down" aria-label="Move station ${i+1} down"${i<ex.length-1?"":" disabled"}>${ICON_DOWN}</button>
+      ${e?`<select class="tsel" aria-label="Work time for station ${i+1}">${opts(e[2])}</select>`:`<span class="sp"></span>`}
+      <button class="ib" data-a="swap" aria-label="${e?"Swap":"Choose"} exercise for station ${i+1}">${ICON_SWAP}</button>
+      <button class="ib del" data-a="del" aria-label="Remove station ${i+1}">${ICON_DEL}</button>
+    </div></li>`).join("")}</ol>`:`<div class="empty">No stations yet. Add your first one below.</div>`}
+  <button class="bigbtn" id="add">Add station</button>
+  <p class="note">A station's time replaces the work time you pick when you start. Default uses that work time. Changes save on this device as you go.</p>
+  ${w.custom?`<button class="bigbtn danger" id="wdel">Delete workout</button>`:w.edited?`<button class="bigbtn danger" id="reset">Reset to original</button>`:""}`;
+  const $=id=>document.getElementById(id), redo=(i,a)=>{const y=scrollY;renderEditor(w);scrollTo(0,y);const b=app.querySelector(`[data-i="${i}"] [data-a="${a}"]`);if(b&&!b.disabled)b.focus({preventScroll:true});};
+  $("back").onclick=$("done").onclick=()=>doneEdit(w);
+  $("wname").oninput=e=>{w.name=e.target.value.trim()||(w.custom?"Untitled":w.bn);save(w);};
+  $("add").onclick=()=>openPicker(w,-1);
+  app.querySelectorAll(".ed-acts").forEach(r=>{
+    const i=+r.dataset.i, s=r.querySelector("select");
+    r.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+      if(a==="swap") return openPicker(w,i);
+      if(a==="del") w.ex.splice(i,1); else {const j=a==="up"?i-1:i+1;[w.ex[i],w.ex[j]]=[w.ex[j],w.ex[i]];}
+      save(w);a==="del"?redo(Math.min(i,ex.length-1),"del"):redo(a==="up"?i-1:i+1,a);});
+    if(s) s.onchange=()=>{const v=+s.value;w.ex[i]=v?[w.ex[i][0],w.ex[i][1],v]:[w.ex[i][0],w.ex[i][1]];save(w);};
+  });
+  if($("wdel")) $("wdel").onclick=()=>{if(!confirm(`Delete "${w.name}"? This can't be undone.`))return;
+    store.custom=store.custom.filter(x=>x.id!==w.id);W.splice(W.indexOf(w),1);persist();location.replace("#");};
+  if($("reset")) $("reset").onclick=()=>{if(!confirm(`Reset ${w.bn} to the original stations? Your changes will be lost.`))return;
+    const b=BASE.find(x=>x.id===w.id);w.name=b.name;w.ex=b.ex&&b.ex.map(e=>e&&e.slice());save(w);renderEditor(w);};
+  window.scrollTo(0,0);
+}
+
+// exercise picker: every exercise in the library, searchable; previews are built lazily as rows scroll into view
+function openPicker(w,i){
+  stopAnim();
+  const pk=document.createElement("div"), lc=CATALOG.map(c=>c[0].toLowerCase());
+  pk.className="picker";pk.setAttribute("role","dialog");pk.setAttribute("aria-modal","true");pk.setAttribute("aria-labelledby","pkt");
+  pk.innerHTML=`<div class="pk-in"><header class="bar"><button class="iconbtn" id="pkx" aria-label="Close">${ICON_X}</button><h1 id="pkt">${i<0?"Add station":"Swap station "+(i+1)}</h1><span></span></header>
+    <input class="inp" id="pkq" type="search" placeholder="Search ${CATALOG.length} exercises" aria-label="Search exercises" autocomplete="off">
+    <div class="pk-list" id="pkl">${CATALOG.map(([n],k)=>`<button class="pk-item" data-k="${k}"><div class="tile"><canvas aria-hidden="true"></canvas></div><span>${esc(n)}</span></button>`).join("")}
+    <div class="empty" id="pk0" hidden>No matching exercises.</div></div></div>`;
+  app.appendChild(pk);
+  const q=pk.querySelector("#pkq"), list=pk.querySelector("#pkl"), items=[...list.querySelectorAll(".pk-item")];
+  const close=k=>{stopAnim();
+    if(k==null){pk.remove();const b=i<0?document.getElementById("add"):app.querySelector(`[data-i="${i}"] [data-a="swap"]`);if(b)b.focus({preventScroll:true});return;}
+    const [n,m]=CATALOG[k];
+    if(i<0)(w.ex=w.ex||[]).push([n,m]); else w.ex[i]=w.ex[i]&&w.ex[i][2]?[n,m,w.ex[i][2]]:[n,m];  // a swap keeps the station's time
+    save(w);const y=scrollY;renderEditor(w);
+    if(i<0){const r=app.querySelectorAll(".ed-row"),last=r[r.length-1];if(last)last.scrollIntoView({block:"center"});} else scrollTo(0,y);};
+  pk.querySelector("#pkx").onclick=()=>close();
+  pk.onkeydown=e=>{if(e.key==="Escape")close();};
+  items.forEach(b=>b.onclick=()=>close(+b.dataset.k));
+  q.oninput=()=>{const ws=q.value.toLowerCase().split(/\s+/).filter(Boolean);let n=0;
+    items.forEach((b,k)=>{const hit=ws.every(x=>lc[k].includes(x));b.hidden=!hit;n+=hit;});pk.querySelector("#pk0").hidden=n>0;};
+  io=new IntersectionObserver(ents=>ents.forEach(en=>{const t=en.target;let f=t._f;
+    if(!en.isIntersecting){if(f)visible.delete(f);return;}
+    if(!f){const k=+t.parentNode.dataset.k;f=t._f=buildFigure(t.querySelector("canvas"),CATALOG[k]);f.offset=k*.37;f.el=t;figures.push(f);drawFigure(f,f.mv.d*.5+f.offset);}
+    visible.add(f);}),{root:list,rootMargin:"120px"});
+  items.forEach(b=>io.observe(b.querySelector(".tile")));
+  q.focus({preventScroll:true});loop();
+}
+
+applyStore();
 function route(){
   const [id,sub]=location.hash.replace("#","").split("/");
   const w=W.find(x=>x.id===id);
-  if(w&&w.ex&&sub==="start") renderSetup(w); else if(w&&w.ex&&sub==="run") renderRun(w); else if(w) renderDetail(w); else renderList();
+  if(w&&sub==="edit") renderEditor(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="start") renderSetup(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="run") renderRun(w); else if(w) renderDetail(w); else renderList();
 }
 window.addEventListener("hashchange",route);
 let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{const t=performance.now()/1000;figures.forEach(f=>{sizeCanvas(f);drawFigure(f,t+f.offset);});},150);});
