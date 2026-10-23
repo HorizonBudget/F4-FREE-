@@ -683,7 +683,7 @@ function propOf(name,move){
   return null;
 }
 function sceneOf(name,move){
-  const n=name.toLowerCase(), s=M[move].scene;
+  const n=name.toLowerCase(), s=(M[move]||{}).scene;
   if(s) return s;
   if(/ladder/.test(n)) return "ladder";
   if(/cone/.test(n)) return "cones";
@@ -700,7 +700,8 @@ const SC={
 };
 
 function buildFigure(cv,ex){
-  const [name,move]=ex, mv=M[move], prop=propOf(name,move), scene=sceneOf(name,move);
+  // a move that isn't built yet shows a simple stand-in (calf raise)
+  const [name,move]=ex, mv=M[move]||M.calf, prop=propOf(name,move), scene=sceneOf(name,move);
   const lateral=mv.f.filter(f=>PREP[f].v>.5).length>mv.f.length/2;
   const fig={cv,ctx:cv.getContext("2d"),mv,prop,scene,scFixed:null,cones:null};
   if(scene==="bike"||scene==="rower"||scene==="ski") fig.scFixed=50-proj(SC[scene].center)[0];
