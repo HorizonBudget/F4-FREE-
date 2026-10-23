@@ -254,6 +254,22 @@ P.triDown = S(180,{a1:[172,-40],a2:[168,-42]},"stand");
 P.triUp = S(180,{a1:[176,180],a2:[172,178]},"stand");
 P.upTop = S(180,{a1:[110,-100],a2:[105,-100]},"stand");
 P.chestIn = S(180,"chest","stand");
+P.latRaiseDown = S(180,{a1:[8,8],a2:[-8,-8],pa1:1,pa2:1},"stand");
+P.latRaiseUp = mk(P.latRaiseDown,{a1:[88,92],a2:[-88,-92]});
+// staggered stance; the torso twists so the punching shoulder drives forward
+P.punchA = S(180,{a1:[88,90],a2:[30,150]},{l1:[22,-2],l2:[-20,-12]},{r:20});
+P.punchB = S(180,{a1:[30,150],a2:[86,88]},{l1:[22,-2],l2:[-20,-12]},{r:-20});
+P.slamLow = S(128,{a1:[8,8],a2:[6,6]},"squat");
+P.tuckAir = S(172,{a1:[60,100],a2:[56,96]},{l1:[112,-5],l2:[108,-8]},{lift:14});
+// curtsy: the back leg crosses behind (negative plane blend pulls it across the body)
+P.curtsyA = S(178,"gob",{l1:[80,0],l2:[-22,-91],pl1:0,pl2:-.45});
+P.curtsyB = S(178,"gob",{l1:[-22,-91],l2:[80,0],pl1:.45,pl2:0});
+P.kneelRack = S(180,{a1:[25,162],a2:[-3,-2]},{l1:[2,-106],l2:[-2,-104]});
+P.kneelOver = mk(P.kneelRack,{a1:[178,180]});
+// step-up onto a box (scene "stepbox", top at 14): fixed hip so the body can stand on the box
+P.suFloor = S(180,"down","stand",{fixed:[0,34.8]});
+P.suStep = S(172,{a1:[-25,10],a2:[30,70]},{l1:[78,-16],l2:[-3,0]},{fixed:[0,34.8]});
+P.suTop = S(180,{a1:[40,100],a2:[-30,-10]},{l1:[3,0],l2:[90,0]},{fixed:[12,48.8]});
 P.air = S(180,{a1:[176,178],a2:[170,174]},{l1:[8,-8],l2:[-4,-10]},{lift:10});
 P.broadAir = S(150,{a1:[130,140],a2:[125,135]},{l1:[60,-30],l2:[50,-40]},{lift:10,dx:8});
 P.overBack = S(192,{a1:[-165,-170],a2:[-160,-168]},"stand",{lift:2});
@@ -265,8 +281,14 @@ P.plankReach = mk(P.plank,{a1:[95,95]});
 P.plankTwist = mk(P.plank,{t:108,l1:[-62,-66],l2:[-60,-68]});
 P.plankSink = mk(P.plank,{t:110,a1:[-10,8],a2:[-6,10]});
 P.plankHand = mk(P.plank,{a1:[22,22],a2:[-6,-6]});
+// pike: hands and toes keep the plank's spacing (dx) while the hips rise
+P.pikeUp = S(50,{a1:[55,55],a2:[53,53]},{l1:[-31,-31],l2:[-29,-31]},{dx:-16.8});
+P.tapA = mk(P.plank,{a1:[-140,10],pa1:.45});
+P.tapB = mk(P.plank,{a2:[-138,12],pa2:-.45});
 P.prone = S(92,{a1:[76,76],a2:[74,74]},{l1:[-88,-88],l2:[-87,-89]});
 P.cobra = S(118,{a1:[-35,60],a2:[-33,60]},{l1:[-88,-88],l2:[-87,-89]});
+P.smBase = S(92,{a1:[92,92],a2:[90,90]},{l1:[-89,-89],l2:[-88,-90]});
+P.smUp = S(104,{a1:[108,108],a2:[106,106]},{l1:[-104,-104],l2:[-102,-104]});
 P.mc1 = mk(P.plank,{l1:[50,-95]});
 P.mc2 = mk(P.plank,{l2:[50,-95]});
 P.tuck = mk(P.plank,{t:122,l1:[50,-95],l2:[48,-97]});
@@ -283,6 +305,9 @@ P.forearmPass = mk(P.forearm,{t:80,l1:[0,-125],l2:[-68,-68]});
 P.bear = S(86,{a1:[0,0],a2:[5,0]},{l1:[5,-70],l2:[-5,-71]});
 P.bear2 = S(86,{a1:[18,18],a2:[-6,-4]},{l1:[-5,-71],l2:[10,-80]});
 P.bearRow = mk(P.bear,{a1:[-150,0]});
+// kick-through: one leg threads under the body to the far side, the opposite hand lifts
+P.shootL = mk(P.bear,{t:76,a2:[-150,-160],pa2:1,l1:[78,78],pl1:-1});
+P.shootR = mk(P.bear,{t:76,a1:[150,160],pa1:1,l2:[78,78],pl2:.33});
 P.downDog = S(45,{a1:[50,50],a2:[48,48]},{l1:[-25,-25],l2:[-23,-27]});
 P.fold = S(58,{a1:[28,28],a2:[25,25]},{l1:[0,0],l2:[-2,0]});
 P.crunchDown = S(-90,{a1:[95,90],a2:[92,88]},{l1:[129,18],l2:[128,20]});
@@ -301,10 +326,32 @@ P.flutA = S(-100,{a1:[92,90],a2:[90,88]},{l1:[112,112],l2:[97,97]});
 P.flutB = S(-100,{a1:[92,90],a2:[90,88]},{l1:[97,97],l2:[112,112]});
 P.hipDown = S(-90,{a1:[88,88],a2:[86,86]},{l1:[133,10],l2:[132,10]});
 P.hipUp = S(-70,{a1:[78,78],a2:[76,76]},{l1:[102,9],l2:[101,8]},{hd:-20});
+// on the back, knees bent
+P.fpDown = S(-90,{a1:[90,180],a2:[-90,-180],pa1:.7,pa2:.7},{l1:[133,10],l2:[132,10]});
+P.fpUp = mk(P.fpDown,{a1:[178,180],a2:[-178,-180]});
+P.flyOpen = S(-90,{a1:[86,110],a2:[-86,-110],pa1:1,pa2:1},{l1:[133,10],l2:[132,10]});
+P.flyTop = mk(P.flyOpen,{a1:[174,180],a2:[-174,-180]});
+P.skullTop = S(-90,{a1:[182,182],a2:[180,180]},{l1:[133,10],l2:[132,10]});
+P.skullLow = mk(P.skullTop,{a1:[190,305],a2:[188,303]});
+P.heelA = S(-112,{a1:[100,100],a2:[96,96],pa1:.3},{l1:[129,18],l2:[128,20]},{r:35});
+P.heelB = S(-112,{a1:[96,96],a2:[100,100],pa2:-.3},{l1:[129,18],l2:[128,20]},{r:-35});
+// dead bug: arms up, knees at 90; the opposite arm (past overhead, 255) and leg extend
+P.dbBase = S(-90,{a1:[180,180],a2:[178,178]},{l1:[180,90],l2:[178,88]});
+P.dbL = mk(P.dbBase,{a1:[255,255],l2:[100,100]});
+P.dbR = mk(P.dbBase,{a2:[253,253],l1:[100,100]});
+P.legRaiseDown = S(-90,{a1:[92,90],a2:[90,88]},{l1:[96,96],l2:[95,95]});
+P.legRaiseUp = mk(P.legRaiseDown,{l1:[178,178],l2:[176,176]});
+P.vupFlat = S(-90,{a1:[265,265],a2:[263,263]},{l1:[92,92],l2:[91,91]});
+P.vupTop = S(-140,{a1:[128,128],a2:[126,126]},{l1:[138,138],l2:[136,136]});
 P.seatFwd = S(172,{a1:[92,92],a2:[90,90]},{l1:[92,92],l2:[90,90]});
 P.seatPull = S(188,{a1:[-40,85],a2:[-36,85]},{l1:[92,92],l2:[90,90]});
 P.seatAltA = S(180,{a1:[-40,85],a2:[90,90]},{l1:[92,92],l2:[90,90]});
 P.seatAltB = S(180,{a1:[90,90],a2:[-36,85]},{l1:[92,92],l2:[90,90]});
+P.latTop = S(180,{a1:[160,170],a2:[-160,-170],pa1:1,pa2:1},{l1:[92,92],l2:[90,90]});
+P.latLow = mk(P.latTop,{a1:[25,155],a2:[-25,-155]});
+// bench dips (scene "dipbox", top at 18): fixed hip keeps the hands on the box edge, heels on the floor
+P.dipTop = S(176,{a1:[-20,-20],a2:[-22,-22]},{l1:[75,26],l2:[73,25]},{fixed:[-2,20.5]});
+P.dipLow = S(172,{a1:[-85,0],a2:[-83,2]},{l1:[113,18],l2:[111,17]},{fixed:[.8,10.3]});
 P.runA = S(168,{a1:[-45,50],a2:[40,140]},{l1:[40,-10],l2:[-30,-75]});
 P.runB = S(168,{a1:[40,140],a2:[-45,50]},{l1:[-30,-75],l2:[40,-10]});
 P.highA = mk(P.runA,{t:175,l1:[88,-5]});
@@ -350,6 +397,9 @@ P.fTouch = mk(F,{t:165,a1:[20,22],a2:[-60,-60],l1:[55,-10],l2:[-55,10],dx:-12});
 P.fRackL = mk(F,{a1:[25,162],pa1:0,a2:[-12,-4],l1:[35,-10],l2:[-35,10],dx:-10});
 P.fRackR = mk(P.fRackL,{dx:10});
 P.fPress = mk(F,{a1:[178,180],pa1:0,a2:[-12,-4],l1:[20,-6],l2:[-20,6]});
+P.fJack = mk(F,{a1:[165,172],a2:[-165,-172],l1:[24,24],l2:[-24,-24]});
+P.sideL = mk(P.fGob,{l1:[58,-5],l2:[-38,-38],dx:12});
+P.sideR = mk(P.fGob,{l1:[38,38],l2:[-58,5],dx:-12});
 
 const M = {
  bike:{f:["bikeA","bikeB"],d:.42,scene:"bike"},
@@ -457,7 +507,29 @@ const M = {
  mcpush:{f:["mc1","mcX","mc2","mcX","mc1","mcX","mc2","mcPass2","plank","plankLow","plank","mcPass1"],d:.2},
  latrun:{f:["fShL","fShR","fShL","fTouch"],d:.35},
  frog:{f:["stand","frog"],d:.7},
- planktwist:{f:["plank","plankTwist"],d:.5}
+ planktwist:{f:["plank","plankTwist"],d:.5},
+ floorpress:{f:["fpDown","fpUp"],d:.7},
+ lyingfly:{f:["flyOpen","flyTop"],d:.8},
+ skullcrusher:{f:["skullTop","skullLow"],d:.75},
+ dips:{f:["dipTop","dipLow"],d:.75,scene:"dipbox"},
+ lateralraise:{f:["latRaiseDown","latRaiseUp"],d:.7},
+ latpulldown:{f:["latTop","latLow"],d:.7},
+ deadbug:{f:["dbBase","dbL","dbBase","dbR"],d:.6},
+ legraise:{f:["legRaiseDown","legRaiseUp"],d:.85},
+ superman:{f:["smBase","smUp"],d:.7},
+ vsit:{f:["vupFlat","vupTop"],d:.7},
+ stepup:{f:["suFloor","suStep","suTop","suStep"],d:.5,scene:"stepbox"},
+ tuckjump:{f:["half","tuckAir"],d:.4},
+ jack:{f:["fStand","fJack"],d:.3},
+ punch:{f:["punchA","punchB"],d:.3},
+ slam:{f:["over","slamLow"],d:.5},
+ curtsy:{f:["stand","curtsyA","stand","curtsyB"],d:.6},
+ sidelunge:{f:["fGob","sideL","fGob","sideR"],d:.6},
+ shootthrough:{f:["bear","shootL","bear","shootR"],d:.45},
+ pike:{f:["plank","pikeUp"],d:.7},
+ shouldertap:{f:["plank","tapA","plank","tapB"],d:.35},
+ heeltouch:{f:["heelA","heelB"],d:.45},
+ kneelpress:{f:["kneelRack","kneelOver"],d:.75}
 };
 
 /* 3D skeleton: x = forward, y = up, z = the figure's near side. Drawn in a fixed three-quarter (isometric-style) camera. */
@@ -561,7 +633,10 @@ function sceneOf(name,move){
 }
 const EQUIP={db:"Dumbbells",kb:"Kettlebell",band:"Power band",mini:"Activation band",bar:"Revo bar",ball:"Deadball / med ball",bike:"Bike erg",rower:"Row erg",ski:"Ski erg",ladder:"Agility ladder",cones:"Cones",slides:"Slides"};
 const INK="#1b1d2e", FAR="#8d92ad", MACH="#b6bacb", IRON="#2b2d3a";
+// a plain box prop: x0..x1 along the facing direction, h tall, half-width w
+const boxSC=(x0,x1,h,w)=>{const L=[],c=[[x0,-w],[x1,-w],[x1,w],[x0,w]];c.forEach((p,i)=>{const q=c[(i+1)%4];L.push([[p[0],0,p[1]],[q[0],0,q[1]],1.6],[[p[0],h,p[1]],[q[0],h,q[1]],1.6],[[p[0],0,p[1]],[p[0],h,p[1]],1.6]);});return {lines:L,circles:[]};};
 const SC={
+  stepbox:boxSC(8,28,14,9), dipbox:boxSC(-30,-8,18,10),
   bike:{center:[12,22,0],lines:[[[-12,34,0],[2,34,0],3],[[-5,33,0],[7,12,0],2.4],[[7,12,0],[28,18,0],2.4],[[22,24,0],[25,46,0],2.4],[[25,46,-7],[25,46,7],2.4],[[7,12,0],[0,0,0],2.4],[[28,18,0],[32,0,0],2.4],[[-8,0,0],[40,0,0],2.4],[[-8,0,-8],[-8,0,8],2.4],[[40,0,-8],[40,0,8],2.4]],circles:[[[28,18,0],12,2.4],[[7,12,0],7,1.1]]},
   rower:{center:[2,14,0],lines:[[[-38,4,-3],[42,4,-3],2],[[-38,4,3],[42,4,3],2],[[-32,4,0],[-32,0,0],2],[[36,4,0],[36,0,0],2],[[-32,0,-8],[-32,0,8],2],[[36,0,-8],[36,0,8],2],[[28,4,-5],[30,18,-5],2],[[28,4,5],[30,18,5],2]],circles:[[[40,20,0],8,2.4]]},
   ski:{center:[8,36,0],lines:[[[26,0,0],[26,72,0],4],[[14,0,0],[40,0,0],2.4],[[26,0,-10],[26,0,10],2.4]],circles:[[[26,70,0],3,0]]},
