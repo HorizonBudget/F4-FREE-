@@ -31,7 +31,7 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 - The camera is a fixed three-quarter view (yaw -35°, pitch 17°). Figures are drawn back to front by depth.
 
 ## Conventions
-- Claude acts as the manager: hand every task to subagents, check their work, and ask David questions when needed.
+- Claude acts as the manager and asks David questions when needed. Use subagents only when a task really needs them (big or parallel work), and keep usage low; do small tasks directly.
 - David likes very brief replies.
 - After any pose change, run `npm run check`. Then look at the screenshots to confirm it reads right.
 - Feet keep a fixed right angle to the shin, so they don't flip. The one exception is the ankle bend `ank()`: it flattens the foot by up to 30° when the shin leans forward (squats), and it is continuous.

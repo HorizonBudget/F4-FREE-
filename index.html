@@ -30,6 +30,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .iconbtn:hover{background:var(--surface)}
 .iconbtn:focus-visible,.row:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .iconbtn svg{width:22px;height:22px}
+.iconbtn.logo svg{width:34px;height:34px}
+.logos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}
+.logos[hidden]{display:none}
+.logos button{display:grid;justify-items:center;gap:5px;padding:4px;border:2px solid transparent;border-radius:14px;background:none;color:var(--muted);font:500 11px/1.2 var(--body);cursor:pointer}
+.logos button[aria-pressed="true"]{border-color:var(--accent);color:var(--fg)}
+.logos button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.logos svg{width:48px;height:48px;display:block;border-radius:11px;box-shadow:0 0 0 1px var(--line)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 0 6px}
 .chip{font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);background:none;color:var(--muted);padding:8px 11px;border-radius:4px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -641,6 +648,30 @@ const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.name]||["#333","#fff","?"];return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${m}</div>`;};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
+/* ---------------- logo ---------------- */
+// Home Interval Ring: work arc + knob, shorter rest arc, house with a play-shaped door. The user picks a color version (saved on this device)
+const LOGOS={
+  sunrise:{name:"Sunrise",tile:"#FFF1E2",work:"#E9573A",rest:"#F29A16",house:"#4A2E3F"},
+  mint:{name:"Mint",tile:"#0D5C5A",work:"#C8F169",rest:"#4FB6D8",house:"#FFFFFF"},
+  berry:{name:"Berry",tile:"#2B1736",work:"#FF6A95",rest:"#B8A6FF",house:"#FFF2F5"},
+  light:{name:"Mono light",tile:"#FFFFFF",work:"#14162A",rest:"#14162A",house:"#14162A"},
+  dark:{name:"Mono dark",tile:"#14162A",work:"#FFFFFF",rest:"#FFFFFF",house:"#FFFFFF"}
+};
+let logo="sunrise", logoN=0;
+try{const l=localStorage.getItem("hw-logo");if(LOGOS[l])logo=l;}catch(e){}
+function logoSVG(k){
+  const c=LOGOS[k], m="lgm"+(logoN++);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><path d="M240 268L240 324L288 296Z" stroke="#000" stroke-width="10" stroke-linejoin="round"/></mask></defs>`+
+    `<rect width="512" height="512" rx="112" fill="${c.tile}"/><g fill="none" stroke-width="52" stroke-linecap="round"><path d="M366.76 392.78A176 176 0 1 1 198.70 89.59" stroke="${c.work}"/><path d="M313.30 89.59A176 176 0 0 1 427.49 295.59" stroke="${c.rest}"/></g>`+
+    `<circle cx="198.70" cy="89.59" r="36" fill="${c.work}"/><path d="M256 186L326 246L326 340L186 340L186 246Z" fill="${c.house}" stroke="${c.house}" stroke-width="14" stroke-linejoin="round" mask="url(#${m})"/></svg>`;
+}
+function setIcon(){
+  let l=document.querySelector('link[rel="icon"]');
+  if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l);}
+  l.href="data:image/svg+xml,"+encodeURIComponent(logoSVG(logo));
+}
+setIcon();
+
 function stopAnim(){cancelAnimationFrame(raf);raf=0;if(io){io.disconnect();io=null;}figures=[];visible.clear();stopRun();}
 
 function renderList(){
@@ -648,7 +679,10 @@ function renderList(){
   const items=W.filter(w=>filter==="All"||w.type===filter);
   const captured=items.filter(w=>w.ex).length;
   app.innerHTML=`
-  <header class="bar"><span></span><h1>Workouts</h1><span></span></header>
+  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Choose logo color" aria-expanded="false">${logoSVG(logo)}</button><h1>Workouts</h1><span></span></header>
+  <div class="logos" id="logos" role="group" aria-label="Logo color" hidden>
+    ${Object.keys(LOGOS).map(k=>`<button data-k="${k}" aria-pressed="${k===logo}">${logoSVG(k)}<span>${LOGOS[k].name}</span></button>`).join("")}
+  </div>
   <div class="filters" role="group" aria-label="Filter by type">
     ${["Weighted","Recovery","All"].map(f=>`<button class="chip" id="chip-${f}" aria-pressed="${f===filter}" data-f="${f}">${f}</button>`).join("")}
     <span class="count">${items.length} workouts · ${captured} with stations</span>
@@ -664,6 +698,9 @@ function renderList(){
   <p class="note">Built from your screen recording of the at-home tab on Oct 20, 2026. Dimmed workouts were in the list but not opened, so their stations aren't known yet. The recording stopped scrolling at Triple Threat and partway into Recovery.</p>`;
   app.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filter=b.dataset.f;try{localStorage.setItem("hw-filter",filter);}catch(e){}renderList();});
   app.querySelectorAll(".row").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id;});
+  const lb=document.getElementById("logo"), lp=document.getElementById("logos");
+  lb.onclick=()=>{lp.hidden=!lp.hidden;lb.setAttribute("aria-expanded",!lp.hidden);};
+  lp.querySelectorAll("button").forEach(b=>b.onclick=()=>{logo=b.dataset.k;try{localStorage.setItem("hw-logo",logo);}catch(e){}setIcon();renderList();});
 }
 
 function renderDetail(w){
