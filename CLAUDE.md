@@ -20,7 +20,7 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 - `reference/engine3d.original.js` is the engine before it was spliced into index.html. It is for reference only; edit the engine in index.html.
 
 ## Data model (inside index.html)
-- `W` is the list of workouts: `{id, name, ex:[[displayName, moveKey]|null...]}`. Workouts with `ex:null` were not opened in the recording yet.
+- `W` is the list of workouts: `{id, name, ver, type, cat, dur, ex:[[displayName, moveKey]|null...]}`. `type` is the equipment (Weighted/Bodyweight) and `cat` the workout type (Resistance/Cardio/Hybrid/Recovery). New versions of a workout get the next letter. Workouts with `ex:null` were not opened in a recording yet. A move missing from `M` shows a stand-in.
 - `BADGE` sets each workout's colored initials badge.
 - `P` is the pose dictionary. Poses are built with `S(torsoAngle, arms, legs, extra)` and `mk(basePose, overrides)`. `F` (`v:1`) is the base front-view pose.
   - Angles: 0 means pointing down. 90 means forward in the sagittal plane, or outward in the frontal plane.
