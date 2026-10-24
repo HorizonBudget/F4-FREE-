@@ -657,18 +657,18 @@ const M = {
  bearrow:{f:["bear","bearRow"],d:.6},
  squatfwdpress:{f:["squatChest","fwd"],d:.7},
  pushtuck:{f:["plank","plankLow","plank","mcX","tuck","mcX"],d:.3},
- pendulum:{f:["pendS","pendFk","pendF","pendFk","pendS","pendBk","pendB","pendBk"],d:.4,travel:1},
+ pendulum:{f:["pendS","pendFk","pendF","pendFk","pendS","pendBk","pendB","pendBk"],d:.34,travel:1,smooth:1},
  goodmorning:{f:["gmStand","gmHinge"],d:.85},
- squatshuffle:{f:["shW-14","shLA-14","shN-14","shLB-14","shW0","shLA0","shN0","shLB0","shW14","shLB0","shN0","shLA0","shW0","shLB-14","shN-14","shLA-14"],d:.22,travel:1},
+ squatshuffle:{f:["shW-14","shLA-14","shN-14","shLB-14","shW0","shLA0","shN0","shLB0","shW14","shLB0","shN0","shLA0","shW0","shLB-14","shN-14","shLA-14"],d:.19,travel:1,smooth:1},
  plankjack:{f:["plank","plankHop"],d:.35},
- slidejack:{f:["plank","slideWide"],d:.4},
- slidetuck:{f:["plank","plankLow","plank","slideTuck"],d:.45},
- crunchtwist:{f:["crunchDown","crunchTwL","crunchDown","crunchTwR"],d:.5},
- ladderburpee:{f:[0,180].flatMap(y=>[0,1,2,3,4,5].map(i=>"ldRun"+y+i).concat([0,1,2,3,4,5].map(i=>"ldB"+y+i))),d:.26,travel:1},
- ladderjump:{f:[0,180].flatMap(y=>[0,1,2,3,4,5,6,7,8].flatMap(i=>i<8?["ljL"+y+i,"ljA"+y+i]:["ljL"+y+i])),d:.22,travel:1},
+ slidejack:{f:["plank","slideWide"],d:.34},
+ slidetuck:{f:["plank","plankLow","plank","slideTuck"],d:.38},
+ crunchtwist:{f:["crunchDown","crunchTwL","crunchDown","crunchTwR"],d:.42},
+ ladderburpee:{f:[0,180].flatMap(y=>[0,1,2,3,4,5].map(i=>"ldRun"+y+i).concat([0,1,2,3,4,5].map(i=>"ldB"+y+i))),d:.22,travel:1,smooth:1},
+ ladderjump:{f:[0,180].flatMap(y=>[0,1,2,3,4,5,6,7,8].flatMap(i=>i<8?["ljL"+y+i,"ljA"+y+i]:["ljL"+y+i])),d:.19,travel:1,smooth:1},
  seatedrow:{f:["seatFwd","seatPull"],d:.7},
  seatedrowalt:{f:["seatAltA","seatAltB"],d:.6},
- calf:{f:["stand","calf"],d:.55},
+ calf:{f:["stand","calf"],d:.47},
  mc:{f:["mc1","mcX","mc2","mcX"],d:.15},
  mcslow:{f:["mc1","mcPass1","plank","mcPass2","mc2","mcPass2","plank","mcPass1"],d:.3},
  mcfast:{f:["mc1","mcX","mc2","mcX"],d:.1},
@@ -730,6 +730,7 @@ const M = {
  heeltouch:{f:["heelA","heelB"],d:.45},
  kneelpress:{f:["kneelRack","kneelOver"],d:.75}
 };
+for(const k in M)M[k].key=k;  // lets the contact planner spot slider moves
 
 /* 3D skeleton: x = forward, y = up, z = the figure's near side. Drawn in a fixed three-quarter (isometric-style) camera. */
 const CAM={yaw:-35,pitch:17}, GY=84;
@@ -802,11 +803,62 @@ function blend(A,Bp,t){
   return r;
 }
 const ease=x=>{x=Math.min(1,Math.max(0,(x-.08)/.84));return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;};
+// planted contacts: a hand or foot on the floor stays exactly where it landed until it lifts, and its limb bends to reach it
+// (2-link IK in the limb's own plane). A foot that is down at both ends of a transition but lands somewhere new steps over in
+// a small arc. Moves that author their own travel, and slider moves, glide between the keyframe positions instead.
+// Keyframes are shifted so a planted contact lines up; any gap left when the loop closes is spread over the cycle.
+const LIMBS={foot1:["l1","pl1","lr1","H1","F1",17,17],foot2:["l2","pl2","lr2","H2","F2",17,17],hand1:["a1","pa1","r","S1","A1",13,12],hand2:["a2","pa2","r","S2","A2",13,12]};
+function endsOf(q){  // world position of each limb end, and whether it is on the floor
+  const J=fk3(q),o=[q.ox,q.oy,q.oz],W={};for(const k in J)W[k]=add(J[k],o);
+  const fwd=rotY([1,0,0],q.yaw),[T1,T2]=toes(q,W);
+  return {foot1:[W.F1,Math.min(W.F1[1],T1[1])<1.6],foot2:[W.F2,Math.min(W.F2[1],T2[1])<1.6],
+    hand1:[W.A1,handTip(W.A1,W.E1,fwd)[1]<1.6],hand2:[W.A2,handTip(W.A2,W.E2,fwd)[1]<1.6]};
+}
+function plantPlan(mv){
+  if(mv._pl)return mv._pl;
+  const fr=mv.f,n=fr.length,E=fr.map(k=>endsOf(PREP[k])),off=fr.map(()=>[0,0]),ks=Object.keys(LIMBS);
+  const sig=k=>{const p=P[k];return [p.dx||0,p.dz||0,p.mx||0,p.fixed?1:0]+"";};  // glide only when keyframes author different offsets
+  const glide=mv.travel||/^slide/.test(mv.key||"")||fr.some(k=>sig(k)!==sig(fr[0]));
+  const shift=(a,b,o)=>{let best=null;  // line up the shared contact that moved least (the other may be stepping)
+    ks.forEach(c=>{if(!E[a][c][1]||!E[b][c][1])return;const d=[E[a][c][0][0]+o[0]-E[b][c][0][0],E[a][c][0][2]+o[1]-E[b][c][0][2]];
+      if(!best||Math.hypot(...d)<Math.hypot(...best))best=d;});return best||o;};
+  if(!glide){for(let k=1;k<n;k++)off[k]=shift(k-1,k,off[k-1]);
+    const g=shift(n-1,0,off[n-1]);for(let k=1;k<n;k++)off[k]=[off[k][0]-g[0]*k/n,off[k][1]-g[1]*k/n];}
+  const raw=(k,c)=>add(E[k][c][0],[off[k][0],0,off[k][1]]), land={};
+  ks.forEach(c=>{const L=land[c]=[];let k0=0;while(k0<n&&E[k0][c][1])k0++;k0%=n;
+    for(let j=0;j<n;j++){const k=(k0+j)%n,pk=(k+n-1)%n;if(!E[k][c][1])continue;
+      L[k]=!glide&&j&&E[pk][c][1]&&Math.hypot(raw(k,c)[0]-L[pk][0],raw(k,c)[2]-L[pk][2])<6?L[pk]:raw(k,c);}});
+  const pl=fr.map((_,k)=>{const k2=(k+1)%n,t={};
+    ks.forEach(c=>{const ga=E[k][c][1],gb=E[k2][c][1];if(!ga&&!gb)return;
+      const a=ga?land[c][k]:raw(k,c),b=gb?land[c][k2]:raw(k2,c);
+      t[c]=[a,b,ga&&gb&&a!==b&&!/^slide/.test(mv.key||"")&&Math.hypot(a[0]-b[0],a[2]-b[2])>=6?4:0];});return t;});
+  return mv._pl={off,pl};
+}
+function reach(s,J,c,T){
+  const [ang,pk,rk,base,,l1,l2]=LIMBS[c];
+  let v=sub(T,add(J[base],[s.ox,s.oy,s.oz])); v=rotY(rotY(v,-s.yaw),-(s[rk]||0));
+  const pl=s[pk],m=Math.hypot(1-pl,pl),x=(v[0]*(1-pl)+v[2]*pl)/m,h=-v[1];
+  const D=Math.min(l1+l2-.01,Math.max(Math.abs(l1-l2)+.01,Math.hypot(x,h))),ph=Math.atan2(x,h);
+  const up=ph+Math.acos((l1*l1+D*D-l2*l2)/(2*l1*D))*(s[ang][0]>=s[ang][1]?1:-1), lo=Math.atan2(x-l1*Math.sin(up),h-l1*Math.cos(up));
+  const toA=th=>Math.atan2(Math.sin(th),Math.cos(th)*m)/DEG;  // plane angle -> pose angle (a pl blend shortens the sideways part)
+  s[ang]=[toA(up),toA(lo)];
+}
 function sample(mv,time){
-  const fr=mv.f,n=fr.length,tt=time/mv.d,i=Math.floor(tt)%n,f=tt-Math.floor(tt);
-  const s=blend(PREP[fr[i]],PREP[fr[(i+1)%n]],ease(f)), J=fk3(s), g=-lowest(s,J);
-  // re-ground every frame: in-between frames would otherwise sink through the floor; hands that start and end on the floor stay planted
-  s.oy=s.fx>.5?Math.max(s.oy,g+.2):s.pin>.999?Math.max(s.sy-sup(J),g+.2):g+.8+s.lift;
+  const fr=mv.f,n=fr.length,tt=time/mv.d,i=Math.floor(tt)%n,f=tt-Math.floor(tt),e=mv.smooth?f:ease(f);
+  const A=PREP[fr[i]],B=PREP[fr[(i+1)%n]],s=blend(A,B,e),{off,pl}=plantPlan(mv),o1=off[i],o2=off[(i+1)%n],T=pl[i];
+  s.ox+=lerp(o1[0],o2[0],e); s.oz+=lerp(o1[1],o2[1],e);
+  const J=fk3(s), g=-lowest(s,J);
+  if(s.fx<.5&&Object.keys(T).length){
+    s.oy=lerp(A.oy,B.oy,e);
+    const tg={};for(const c in T)tg[c]=add(mix3(T[c][0],T[c][1],e),[0,T[c][2]*Math.sin(Math.PI*e),0]);  // steps lift in an arc
+    for(const c in tg)reach(s,J,c,tg[c]);
+    // a limb already at full stretch (straight arms in a plank) can't reach: move the body so it does, then bend again
+    let worst=null;const J2=fk3(s);for(const c in tg){const r=sub(add(J2[LIMBS[c][4]],[s.ox,s.oy,s.oz]),tg[c]);if(!worst||Math.hypot(...r)>Math.hypot(...worst))worst=r;}
+    if(worst&&Math.hypot(...worst)>.3){s.ox-=worst[0];s.oy-=worst[1];s.oz-=worst[2];for(const c in tg)reach(s,J,c,tg[c]);}
+    const lw=lowest(s,fk3(s))+s.oy; if(lw<.5)s.oy+=.5-lw;  // never through the floor
+  }
+  // otherwise re-ground every frame: in-between frames would sink through the floor; hands that start and end on the floor stay planted
+  else s.oy=s.fx>.5?Math.max(s.oy,g+.2):s.pin>.999?Math.max(s.sy-sup(J),g+.2):g+.8+s.lift;
   return s;
 }
 

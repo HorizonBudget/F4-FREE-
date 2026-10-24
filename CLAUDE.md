@@ -36,6 +36,8 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 - After any pose change, run `npm run check`. Then look at the screenshots to confirm it reads right.
 - Feet keep a fixed right angle to the shin, so they don't flip. The one exception is the ankle bend `ank()`: it flattens the foot by up to 30° when the shin leans forward (squats), and it is continuous.
 - Grounding happens every frame (`lowest()`, which counts the toes). Hands bend flat at the wrist (`handTip()`). When both keyframes have the hands down, the hands stay planted.
+- Contacts are planned per move (`plantPlan()`): a hand or foot on the floor stays where it landed and its limb bends to reach it (`reach()`, 2-link IK). A foot that lands somewhere new steps in an arc. Moves with `travel`, slider moves (`slide*`) and keyframes with different authored offsets glide instead. `npm run check` also flags contacts that lift or slide.
+- Pose helpers: `ik(x,h,s)` places an ankle, `pf` points the toes down, `lr1`/`lr2` swing a leg out at the same height, `mx` moves forward in any view. `smooth:1` on a move skips the pause at each keyframe.
 
 ## New recordings
 When David attaches a screen recording (or says he uploaded one to the repo):
