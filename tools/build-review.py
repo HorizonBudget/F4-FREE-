@@ -1,9 +1,9 @@
-# Builds the animation review page from index.html: the app's data and animation engine, plus tools/review-ui.html.
+# Builds the animation review page from index.html: the app's data and animation engine, plus tools/review-ui.js.
 # Usage: python3 tools/build-review.py OUT.html   (republish OUT.html to the review artifact after moves change)
 import sys, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 app = (root / "index.html").read_text()
-ui = (root / "tools" / "review-ui.html").read_text()
+ui = (root / "tools" / "review-ui.js").read_text()
 head = app[:app.index("/* ---------------- views ---------------- */")]  # everything up to the app's own screens
 head = head.replace("<title>At-Home Workout Library</title>", "<title>Animation Review</title>", 1)
 css = """<style>
