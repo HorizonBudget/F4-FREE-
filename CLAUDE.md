@@ -3,6 +3,9 @@
 A single self-contained page (`index.html`) that lists David's F45 at-home workouts the way the app does. Every station shows an animated 3D stick figure.
 
 Published artifact: https://claude.ai/artifact/PwtoD1XpGDLBHc7zjFSCFY
+Animation review page: https://claude.ai/artifact/QtiVLqLyk5voZP1EjAbGmZ (built by `python3 tools/build-review.py OUT.html` from index.html + `tools/review-ui.html`; republish it when moves change). David marks each move good / needs work with a note; read them with `ArtifactData` `list` on collection `reviews` (doc id = move key: `{status, note, at}`), fix the app, then tell him.
+
+Saved data: the app keeps custom workouts and edits in its database, doc `app/store` (field `json` = `{edits, custom}`), with a browser copy under `hw-custom`. Both artifacts declare `db` and `user`.
 
 ## Where the project lives
 GitHub repo `HorizonBudget/F4-FREE-` (https://github.com/HorizonBudget/F4-FREE-) is the home copy, and David works from Claude Code cloud sessions. After each change, republish `index.html` to the artifact above so the viewable page stays current. David is a beginner with git and GitHub, so give him very basic step-by-step instructions.
