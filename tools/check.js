@@ -5,10 +5,14 @@ const { chromium } = require('playwright');
  await p.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body>'+html+'</body></html>');
  const out=await p.evaluate(()=>{
   const n=a=>((a%360)+540)%360-180, bad=[];
-  for(const k in P){const q=fillPose(P[k]);
-   [["a1","pa1",1],["a2","pa2",-1]].forEach(([l,pl,side])=>{const f=n(q[l][1]-q[l][0]); const flex= q[pl]>.5? f*side : f;
+  for(const k in P){const q=fillPose(P[k]),J=fk3(q);
+   // a limb whose lower segment is yawed out of its plane (ya/yl): check the real 3D bend instead of the angles
+   const bend=(a,b,c)=>{const u=norm(sub(b,a)),v=norm(sub(c,b));return Math.acos(Math.max(-1,Math.min(1,u[0]*v[0]+u[1]*v[1]+u[2]*v[2])))/DEG;};
+   [["ya1","S1","E1","A1","elbow","a1"],["ya2","S2","E2","A2","elbow","a2"],["yl1","H1","K1","F1","knee","l1"],["yl2","H2","K2","F2","knee","l2"]].forEach(([y,a,b,c,n,l])=>{
+     if(Math.abs(q[y])<.5)return;q[y+"skip"]=1;const f=bend(J[a],J[b],J[c]);if(f>160)bad.push(k+"."+l+" "+n+" "+f.toFixed(0));});
+   [["a1","pa1",1],["a2","pa2",-1]].forEach(([l,pl,side])=>{if(q["y"+l+"skip"])return;const f=n(q[l][1]-q[l][0]); const flex= q[pl]>.5? f*side : f;
      if(flex<-8||flex>160) bad.push(`${k}.${l} elbow ${flex.toFixed(0)}`);});
-   [["l1","pl1",1],["l2","pl2",-1]].forEach(([l,pl,side])=>{const f=n(q[l][1]-q[l][0]); const flex= q[pl]>.5? -f*side : -f;
+   [["l1","pl1",1],["l2","pl2",-1]].forEach(([l,pl,side])=>{if(q["y"+l+"skip"])return;const f=n(q[l][1]-q[l][0]); const flex= q[pl]>.5? -f*side : -f;
      if(flex<-8||flex>160) bad.push(`${k}.${l} knee ${flex.toFixed(0)}`);});
   }
   // ground: no joint, head edge, toe or hand tip below the floor in any frame of any move

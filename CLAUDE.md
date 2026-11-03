@@ -43,6 +43,9 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 - Grounding happens every frame (`lowest()`, which counts the toes). Hands bend flat at the wrist (`handTip()`). When both keyframes have the hands down, the hands stay planted.
 - Contacts are planned per move (`plantPlan()`): a hand or foot on the floor stays where it landed and its limb bends to reach it (`reach()`, 2-link IK). A foot that lands somewhere new steps in an arc. Moves with `travel`, slider moves (`slide*`) and keyframes with different authored offsets glide instead. `npm run check` also flags contacts that lift or slide.
 - Pose helpers: `ik(x,h,s)` places an ankle, `pf` points the toes down, `lr1`/`lr2` swing a leg out at the same height, `mx` moves forward in any view. `smooth:1` on a move skips the pause at each keyframe.
+- Limbs out of one plane: `arms(u1,f1,u2,f2,r)`, `armsTo(t,r,A1,A2,e1,e2)` (wrist targets + elbow hints) and `legs(...)` set `ya1/ya2/yl1/yl2` (yaw of the forearm / shin). Such limbs blend by direction and skip contact IK. `pf1`/`pf2` raise one heel.
+- Props: `ph` moves a single weight from hand 1 (0) to hand 2 (1); `g1`/`g2` turn a dumbbell to a hammer grip.
+- Move flags: `hold:[k..]` holds contacts only at those keyframes, `toe:1` plants feet by the toes (pikes), `pair:1` glides only between keyframes with different offsets.
 
 ## New recordings
 When David attaches a screen recording (or says he uploaded one to the repo):
