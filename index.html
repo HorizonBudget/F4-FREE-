@@ -890,6 +890,12 @@ const ALT={};
 // --- lookup batch 1 ---
 // --- end lookup batch 1 ---
 // --- lookup batch 2 ---
+// lathopAlt: two-foot lateral hops sideways over one cone (the cone at -32) and back
+[["A",-12],["B",-52]].forEach(([n,x])=>{
+  P["lhLand"+n]=mk(F,{t:172,a1:[-30,-22],a2:[-30,-22],pa1:0,pa2:0,l1:ik(6,28),l2:ik(-6,28,-1),dx:x});});
+P.lhAir=mk(F,{a1:[30,60],a2:[-30,60],pa1:0,pa2:0,l1:[8,-14],l2:[-8,-14],lift:13,dx:-32});
+M.lathopAlt={f:["lhLandA","lhAir","lhLandB","lhAir"],d:.3};
+ALT.lathop={alt:"lathopAlt",why:"Cone Lateral Hop is jumped off both feet, sideways over the cone and back, landing soft in a quarter squat; the current one hops on one leg and never crosses a cone.",src:"https://nismat.org/2020/05/26/lateral-jump-over-cone/"};
 // --- end lookup batch 2 ---
 // --- lookup batch 3 ---
 // --- end lookup batch 3 ---
