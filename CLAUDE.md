@@ -45,6 +45,8 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 - Pose helpers: `ik(x,h,s)` places an ankle, `pf` points the toes down, `lr1`/`lr2` swing a leg out at the same height, `mx` moves forward in any view. `smooth:1` on a move skips the pause at each keyframe.
 - Limbs out of one plane: `arms(u1,f1,u2,f2,r)`, `armsTo(t,r,A1,A2,e1,e2)` (wrist targets + elbow hints) and `legs(...)` set `ya1/ya2/yl1/yl2` (yaw of the forearm / shin). Such limbs blend by direction and skip contact IK. `pf1`/`pf2` raise one heel.
 - Props: `ph` moves a single weight from hand 1 (0) to hand 2 (1); `g1`/`g2` turn a dumbbell to a hammer grip.
+- Camera per move: `view:<deg>` on a move turns the figure for that move (`view:-55` faces the camera, `view:55` true side view). Use it when an exercise reads better from another angle.
+- Lookup proposals: `ALT[moveKey]={alt, why, src}` (blocks right after `const ALT={}`) puts the current and a proposed version side by side on the review page (Compare). David picks: status `good` = keep current, `alt` = use proposed (then point the stations at the alt move, or replace the move with it), `fix` = neither.
 - Move flags: `hold:[k..]` holds contacts only at those keyframes, `toe:1` plants feet by the toes (pikes), `pair:1` glides only between keyframes with different offsets.
 
 ## New recordings
