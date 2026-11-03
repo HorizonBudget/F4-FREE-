@@ -1130,8 +1130,14 @@ const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12
 const ICON_NEXT='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13l10-6.5z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>';
 const ICON_PREV='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.5v13L9 12z"/><rect x="5" y="5" width="3" height="14" rx="1"/></svg>';
 
-// sound: Web Audio beeps, unlocked on the Start tap (iOS needs a gesture)
-function audioOn(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=="running")actx.resume();tone(actx.currentTime,440,.03,.0001);}catch(e){actx=null;}}
+// sound: Web Audio beeps, unlocked on the Start tap (iOS needs a gesture).
+// iPhones mute Web Audio when the ring/silent switch is on; asking for a "playback" audio session (iOS 17+)
+// and looping a silent <audio> clip while the timer runs moves the beeps to the media channel so they play anyway.
+const SILENT="data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";let keepAlive=null;
+function mediaOn(){try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch(e){}
+  try{if(!keepAlive){keepAlive=new Audio(SILENT);keepAlive.loop=true;keepAlive.setAttribute("playsinline","");}const p=keepAlive.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+function mediaOff(){try{if(keepAlive)keepAlive.pause();}catch(e){}}
+function audioOn(){mediaOn();try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=="running")actx.resume();tone(actx.currentTime,440,.03,.0001);}catch(e){actx=null;}}
 function tone(at,f,dur,vol){
   const o=actx.createOscillator(),g=actx.createGain();o.type="sine";o.frequency.value=f;
   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+dur);
@@ -1208,7 +1214,7 @@ function renderRun(w){
   raf=requestAnimationFrame(runFrame);
 }
 function leaveRun(){navd?history.back():location.replace("#"+(run?run.w.id:""));}
-function stopRun(){if(!run)return;clearInterval(run.iv);unsched();wakeOff();run=null;}
+function stopRun(){if(!run)return;clearInterval(run.iv);unsched();wakeOff();mediaOff();run=null;}
 const PH={work:"Work",rest:"Rest",ready:"Get ready"};
 // "Round 2 / 2" counts rounds at this station; the circuit round is added when there is more than one
 const roundText=x=>!x||!x.rounds?"":x.sets>1?`Round ${x.set} / ${x.sets}`+(x.rounds>1?` · Circuit ${x.round}/${x.rounds}`:""):`Round ${x.round} / ${x.rounds}`;
@@ -1258,7 +1264,7 @@ function togglePause(){
 function finish(manual){
   run.done=true;clearInterval(run.iv);cancelAnimationFrame(raf);raf=0;run.fig=null;figures=[];
   if(manual){unsched();if(actx)run.q.push(...doneTone(actx.currentTime+.02));}
-  wakeOff();
+  wakeOff();setTimeout(()=>{if(!run||run.done)mediaOff();},2500);
   const w=run.w, works=run.plan.filter(s=>s.kind==="work"), rounds=works.length?works[works.length-1].rounds||1:0;  // Sets = every work interval
   run.el.run.classList.remove("rest","paused");
   document.getElementById("runin").innerHTML=`
