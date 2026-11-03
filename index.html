@@ -888,6 +888,16 @@ const M = {
 // ALT[moveKey] = {alt:"altMoveKey", why:"one line", src:"url"}. The review page shows both side by side; David picks.
 const ALT={};
 // --- lookup batch 1 ---
+// sumo deadlift: wide stance, the bell hangs at arm's length between the legs; hips hinge back, knees track out, bell to the floor
+P.sumoAltTop = S(180,{a1:[3,0],a2:[-3,0]},{l1:ik(12.6,31),l2:ik(-12.6,31,-1),pl1:1,pl2:1},{yaw:-20});
+P.sumoAltLow = S(118,{a1:[0,0],a2:[-2,0]},{l1:ik(13.5,24),l2:ik(-13.5,24,-1),pl1:1,pl2:1},{yaw:-20});
+M.sumoAlt={f:["sumoAltTop","sumoAltLow"],d:.8};
+ALT.sumo={alt:"sumoAlt",why:"Most of these stations are sumo deadlifts: the bell hangs at arm's length between the legs and the hips hinge it down to the floor, not a goblet squat with the weight at the chest.",src:"https://yourhousefitness.com/blog/exercise-tutorial-sumo-deadlift"};
+// moving plank (plank up-downs): high plank, drop to one elbow, then the other, then press back up one hand at a time
+P.plankjackAltA = mk(P.plank,{t:104,a1:[0,90]});
+P.plankjackAltB = mk(P.plank,{t:104,a2:[3,90]});
+M.plankjackAlt={f:["plank","plankjackAltA","forearm","plankjackAltA","plank","plankjackAltB","forearm","plankjackAltB"],d:.4};
+ALT.plankjack={alt:"plankjackAlt",why:"Moving Plank (the most-used name here) goes from a high plank down onto the forearms one arm at a time and back up; the current version jumps the feet out and in instead.",src:"https://napervillemagazine.com/?p=297168"};
 // --- end lookup batch 1 ---
 // --- lookup batch 2 ---
 // lathopAlt: two-foot lateral hops sideways over one cone (the cone at -32) and back
