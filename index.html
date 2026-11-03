@@ -132,6 +132,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stats b{display:block;color:var(--fg);font:700 26px/1.1 var(--display);letter-spacing:0;font-variant-numeric:tabular-nums}
 /* editing: Edited/Custom markers, the station editor and the exercise picker (a full-screen layer over the editor) */
 .tag.cus{background:#6b4fc8}
+.tag.add{background:#1f7a9c}
+.nm{display:block;color:var(--accent);font:600 11px/1.3 var(--body);letter-spacing:.02em}
+.newmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.newmenu[hidden]{display:none}
+.newmenu button{min-height:56px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 14px/1.25 var(--body);cursor:pointer;padding:8px;text-align:left}
+.newmenu button small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px}
+.warn{color:var(--accent);font-size:13px;margin:10px 0 0}
+.paste{width:100%;min-height:200px;resize:vertical;margin-top:8px;text-transform:none;letter-spacing:0;font:15px/1.45 var(--body)}
+.pk-new{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:8px 0;padding:8px 12px;border:1px dashed var(--accent);border-radius:8px;background:none;color:var(--fg);font:600 14px var(--body);cursor:pointer;text-align:left}
+.pk-new[hidden]{display:none}
 .tag.ed{background:none;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .barbtn{justify-self:end;min-width:44px;height:44px;padding:0 4px;border:0;background:none;color:var(--accent);font:600 13px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:8px}
 .barbtn:focus-visible,.ib:focus-visible,.tsel:focus-visible,.pk-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1054,7 +1064,7 @@ try{const f=localStorage.getItem("hw-filter"),c=localStorage.getItem("hw-cat");i
 const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.bn]||autoBadge(w.name);return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${esc(m)}</div>`;};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const tags=w=>`${w.cat?`<span class="tag${w.cat==="Recovery"?" rec":""}">${w.cat}</span>`:""}<span>${w.type}</span>`+(w.custom?`<span class="tag cus">Custom</span>`:"")+(w.edited?`<span class="tag ed">Edited</span>`:"");
+const tags=w=>`${w.cat?`<span class="tag${w.cat==="Recovery"?" rec":""}">${w.cat}</span>`:""}<span>${w.type}</span>`+(w.custom?w.added?`<span class="tag add">Added</span>`:`<span class="tag cus">Custom</span>`:"")+(w.edited?`<span class="tag ed">Edited</span>`:"");
 const ICON_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
 /* ---------------- logo ---------------- */
@@ -1093,7 +1103,8 @@ function renderList(){
   const chips=(list,cur,k,label)=>`<div class="filters" role="group" aria-label="${label}"><span class="flabel">${label}</span>
     ${list.map(f=>`<button class="chip" aria-pressed="${f===cur}" data-${k}="${f}">${f}</button>`).join("")}</div>`;
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Choose logo color" aria-expanded="false">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="New workout">${ICON_PLUS}</button></header>
+  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Choose logo color" aria-expanded="false">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add a workout" aria-expanded="false" aria-controls="newmenu">${ICON_PLUS}</button></header>
+  <div class="newmenu" id="newmenu" hidden><button id="mkcustom">New workout<small>Build your own from the library</small></button><button id="mkadded">Add F45 workout<small>One that isn't in the list yet</small></button></div>
   <div class="logos" id="logos" role="group" aria-label="Logo color" hidden>
     ${Object.keys(LOGOS).map(k=>`<button data-k="${k}" aria-pressed="${k===logo}">${logoSVG(k)}<span>${LOGOS[k].name}</span></button>`).join("")}
   </div>
@@ -1115,7 +1126,10 @@ function renderList(){
     try{localStorage.setItem("hw-filter",filter);localStorage.setItem("hw-cat",catF);localStorage.setItem("hw-mine",mine?"1":"0");}catch(e){}
     renderList();});
   app.querySelectorAll(".row").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id;});
-  app.querySelectorAll("#new,#new2").forEach(b=>b.onclick=newW);
+  const nb=document.getElementById("new"), nm=document.getElementById("newmenu");
+  nb.onclick=()=>{nm.hidden=!nm.hidden;nb.setAttribute("aria-expanded",!nm.hidden);if(!nm.hidden)document.getElementById("mkadded").focus();};
+  document.getElementById("mkcustom").onclick=()=>newW(false);document.getElementById("mkadded").onclick=()=>newW(true);
+  const n2=document.getElementById("new2");if(n2)n2.onclick=()=>newW(false);
   const lb=document.getElementById("logo"), lp=document.getElementById("logos");
   lb.onclick=()=>{lp.hidden=!lp.hidden;lb.setAttribute("aria-expanded",!lp.hidden);};
   lp.querySelectorAll("button").forEach(b=>b.onclick=()=>{logo=b.dataset.k;try{localStorage.setItem("hw-logo",logo);}catch(e){}setIcon();renderList();});
@@ -1132,7 +1146,7 @@ function renderDetail(w){
     ${props.size?`<div class="equip">${[...props].map(k=>`<span>${EQUIP[k]}</span>`).join("")}</div>`:""}
   </div></section>
   ${w.ex&&w.ex.length?`<div class="sechead"><h3>Stations</h3><div class="acts"><button class="play" id="play">${playing?"Pause":"Play"}</button>${w.ex.some(Boolean)?`<button class="start" id="start">Start workout</button>`:""}</div></div>
-  <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}${e[2]?` <small>${fmtSecs(e[2])}</small>`:""}</div></div>`
+  <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}${e[2]?` <small>${fmtSecs(e[2])}</small>`:""}${e[1]===NEWMV?`<small class="nm">New move needed</small>`:""}</div></div>`
     :`<div class="station"><div class="tile missing"><span class="num">${i+1}</span>Not readable in the recording</div><div class="label" style="color:var(--muted)">Unknown</div></div>`).join("")}</div>
   ${w.note?`<p class="note">${w.note}</p>`:""}
   <p class="note">Stick figures are simplified 3D views of each move, so use them as a reminder, not a form guide.</p>`
@@ -1369,7 +1383,8 @@ async function pushDb(){  // one write at a time; edits made meanwhile go out in
     if(!/\/(edit|run|start)$/.test(location.hash))route();  // don't pull the screen out from under an edit or a run
   },()=>{});
 })();
-const okSt=e=>Array.isArray(e)&&typeof e[0]==="string"&&M[e[1]]?(e[2]>0?[e[0],e[1],Math.round(e[2])]:[e[0],e[1]]):null;  // anything malformed becomes unknown
+const NEWMV="_new";  // station whose exercise has no animation yet (shows a stand-in until Claude builds it)
+const okSt=e=>Array.isArray(e)&&typeof e[0]==="string"&&(M[e[1]]||e[1]===NEWMV)?(e[2]>0?[e[0],e[1],Math.round(e[2])]:[e[0],e[1]]):null;  // anything malformed becomes unknown
 const okEx=a=>Array.isArray(a)?a.map(okSt):null;
 function autoBadge(name){
   let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%360;
@@ -1381,10 +1396,11 @@ function applyStore(){
   W.length=0;
   BASE.forEach(b=>{const o=store.edits[b.id];W.push(o?{...b,name:String(o.name||b.name),ex:okEx(o.ex),edited:true}:{...b,ex:b.ex&&b.ex.map(e=>e&&e.slice())});});
   store.custom.forEach(c=>{if(c&&typeof c.id==="string"&&Array.isArray(c.ex)&&c.ex.length){const ex=okEx(c.ex)||[];
-    W.push({id:c.id,name:String(c.name||"Untitled"),ver:"",typeSet:!!c.type,type:EQUIPS.includes(c.type)&&c.type!=="All"?c.type:autoType(ex),cat:CATS.includes(c.cat)&&c.cat!=="All"?c.cat:"",dur:"",ex,custom:true});}});
+    W.push({id:c.id,name:String(c.name||"Untitled"),ver:c.added&&typeof c.ver==="string"?c.ver:"",added:!!c.added,typeSet:!!c.type,type:EQUIPS.includes(c.type)&&c.type!=="All"?c.type:autoType(ex),cat:CATS.includes(c.cat)&&c.cat!=="All"?c.cat:"",dur:"",ex,custom:true});}});
 }
 function save(w){
-  if(w.custom){if(!w.typeSet)w.type=autoType(w.ex);const c={id:w.id,name:w.name,ex:w.ex,type:w.typeSet?w.type:"",cat:w.cat||""},i=store.custom.findIndex(x=>x.id===w.id);
+  if(w.custom){if(!w.typeSet)w.type=autoType(w.ex);if(w.added)w.ver=verFor(w);
+    const c={id:w.id,name:w.name,ex:w.ex,type:w.typeSet?w.type:"",cat:w.cat||""};if(w.added){c.added=1;c.ver=w.ver;}const i=store.custom.findIndex(x=>x.id===w.id);
     if(!w.ex.length) store.custom=store.custom.filter(x=>x.id!==w.id); else i<0?store.custom.push(c):store.custom[i]=c;}  // not kept until it has a station
   else{const b=BASE.find(x=>x.id===w.id);
     if(!b.ex&&w.ex&&!w.ex.length) w.ex=null;
@@ -1392,8 +1408,18 @@ function save(w){
     if(w.edited) store.edits[w.id]={name:w.name,ex:w.ex}; else delete store.edits[w.id];}
   persist();
 }
-function newW(){
-  const w={id:"c-"+Date.now().toString(36),name:"New workout",ver:"",type:"Bodyweight",cat:"",dur:"",ex:[],custom:true};
+// an added workout that shares a name with one already in the list gets the next version letter
+function verFor(w){
+  const n=w.name.trim().toLowerCase(), same=W.filter(x=>x!==w&&x.name.trim().toLowerCase()===n);
+  if(!same.length)return "";
+  const top=Math.max(...same.map(x=>{const m=/Version ([A-Z])/.exec(x.ver||"");return m?m[1].charCodeAt(0):65;}));
+  return "Version "+String.fromCharCode(Math.min(90,top+1));
+}
+// same name and the same stations as a workout already listed: nothing new to add
+const dupOf=w=>{const k=x=>JSON.stringify((x.ex||[]).map(e=>e?e[0].trim().toLowerCase():null)),me=k(w);
+  return w.ex.length?W.find(x=>x!==w&&x.name.trim().toLowerCase()===w.name.trim().toLowerCase()&&k(x)===me):null;};
+function newW(added){
+  const w={id:"c-"+Date.now().toString(36),name:added?"":"New workout",ver:"",type:"Bodyweight",cat:"",dur:"",ex:[],custom:true,added:!!added};
   W.push(w);enav=false;location.hash=w.id+"/edit";
 }
 const doneEdit=w=>{enav?history.back():location.replace("#"+w.id);};
@@ -1403,13 +1429,14 @@ function renderEditor(w){
   const ex=w.ex||[];
   const opts=s=>`<option value="">Default</option>`+[...new Set([...TOPTS,s].filter(Boolean))].sort((a,b)=>a-b).map(t=>`<option value="${t}"${t===s?" selected":""}>${fmtSecs(t)}</option>`).join("");
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn" id="back" aria-label="Done editing">${ICON_BACK}</button><h1>Edit workout</h1><button class="barbtn" id="done">Done</button></header>
-  <label class="flbl" for="wname">Name</label><input class="inp" id="wname" maxlength="40" autocomplete="off" value="${esc(w.name)}">
+  <header class="bar"><button class="iconbtn" id="back" aria-label="Done editing">${ICON_BACK}</button><h1>${w.added?"Add workout":"Edit workout"}</h1><button class="barbtn" id="done">Done</button></header>
+  <label class="flbl" for="wname">Name${w.added?` <span id="wver">${w.ver?"· "+esc(w.ver):""}</span>`:""}</label><input class="inp" id="wname" maxlength="40" autocomplete="off" value="${esc(w.name)}"${w.added?` placeholder="Workout name, as in the F45 app"`:""}>
+  ${w.added?`<p class="warn" id="wdup"${dupOf(w)?"":" hidden"}>Already in the list with the same stations, so this one isn't needed.</p>`:""}
   ${w.custom?`<div class="ed-tags"><label class="flbl" for="wtype">Equipment<select class="inp" id="wtype">${EQUIPS.slice(1).map(t=>`<option${t===w.type?" selected":""}>${t}</option>`).join("")}</select></label>
     <label class="flbl" for="wcat">Type<select class="inp" id="wcat"><option value="">None</option>${CATS.slice(1).map(t=>`<option${t===w.cat?" selected":""}>${t}</option>`).join("")}</select></label></div>`:""}
   <div class="sechead"><h3>Stations</h3><span class="count">${ex.length}</span></div>
   ${ex.length?`<ol class="ed-list">${ex.map((e,i)=>`<li class="ed-row">
-    <div class="ed-name${e?"":" unk"}"><div class="tile${e?"":" missing"}"${e?` data-k="${i}"`:""}>${e?`<canvas aria-hidden="true"></canvas>`:"?"}<span class="num">${i+1}</span></div><span>${e?esc(e[0]):"Unknown"}</span></div>
+    <div class="ed-name${e?"":" unk"}"><div class="tile${e?"":" missing"}"${e?` data-k="${i}"`:""}>${e?`<canvas aria-hidden="true"></canvas>`:"?"}<span class="num">${i+1}</span></div><span>${e?esc(e[0]):"Unknown"}${e&&e[1]===NEWMV?`<small class="nm">New move needed</small>`:""}</span></div>
     <div class="ed-acts" data-i="${i}">
       <button class="ib" data-a="up" aria-label="Move station ${i+1} up"${i?"":" disabled"}>${ICON_UP}</button>
       <button class="ib" data-a="down" aria-label="Move station ${i+1} down"${i<ex.length-1?"":" disabled"}>${ICON_DOWN}</button>
@@ -1418,11 +1445,15 @@ function renderEditor(w){
       <button class="ib del" data-a="del" aria-label="Remove station ${i+1}">${ICON_DEL}</button>
     </div></li>`).join("")}</ol>`:`<div class="empty">No stations yet. Add your first one below.</div>`}
   <button class="bigbtn" id="add">Add station</button>
+  <button class="bigbtn ghost" id="paste">Paste a station list</button>
+  ${w.added?`<p class="note">Stations without an animation yet show a stand-in marked "New move needed". Ask Claude to build them and to add this workout to the main list.</p>`:""}
   <p class="note">A station's time replaces the work time you pick when you start. Default uses that work time. Changes save as you go, on every device you use.</p>
   ${w.custom?`<button class="bigbtn danger" id="wdel">Delete workout</button>`:w.edited?`<button class="bigbtn danger" id="reset">Reset to original</button>`:""}`;
   const $=id=>document.getElementById(id), redo=(i,a)=>{const y=scrollY;renderEditor(w);scrollTo(0,y);const b=app.querySelector(`[data-i="${i}"] [data-a="${a}"]`);if(b&&!b.disabled)b.focus({preventScroll:true});};
   $("back").onclick=$("done").onclick=()=>doneEdit(w);
-  $("wname").oninput=e=>{w.name=e.target.value.trim()||(w.custom?"Untitled":w.bn);save(w);};
+  $("wname").oninput=e=>{w.name=e.target.value.trim()||(w.custom?(w.added?"":"Untitled"):w.bn);save(w);
+    if($("wver"))$("wver").textContent=w.ver?"· "+w.ver:"";if($("wdup"))$("wdup").hidden=!dupOf(w);};
+  $("paste").onclick=()=>openPaste(w);
   $("add").onclick=()=>openPicker(w,-1);
   if($("wtype")){$("wtype").onchange=e=>{w.type=e.target.value;w.typeSet=1;save(w);};$("wcat").onchange=e=>{w.cat=e.target.value;save(w);};}
   app.querySelectorAll(".ed-acts").forEach(r=>{
@@ -1456,23 +1487,54 @@ function openPicker(w,i){
   pk.className="picker";pk.setAttribute("role","dialog");pk.setAttribute("aria-modal","true");pk.setAttribute("aria-labelledby","pkt");
   pk.innerHTML=`<div class="pk-in"><header class="bar"><button class="iconbtn" id="pkx" aria-label="Close">${ICON_X}</button><h1 id="pkt">${i<0?"Add station":"Swap station "+(i+1)}</h1><span></span></header>
     <input class="inp" id="pkq" type="search" placeholder="Search ${CATALOG.length} exercises" aria-label="Search exercises" autocomplete="off">
+    <button class="pk-new" id="pknew" hidden></button>
     <div class="pk-list" id="pkl">${CATALOG.map(([n],k)=>`<button class="pk-item" data-k="${k}"><div class="tile"><canvas aria-hidden="true"></canvas></div><span>${esc(n)}</span></button>`).join("")}
     <div class="empty" id="pk0" hidden>No matching exercises.</div></div></div>`;
   app.appendChild(pk);
   const q=pk.querySelector("#pkq"), list=pk.querySelector("#pkl"), items=[...list.querySelectorAll(".pk-item")];
   const close=k=>{stopAnim();
     if(k==null){const y=scrollY;renderEditor(w);scrollTo(0,y);const b=i<0?document.getElementById("add"):app.querySelector(`[data-i="${i}"] [data-a="swap"]`);if(b)b.focus({preventScroll:true});return;}
-    const [n,m]=CATALOG[k];
+    const [n,m]=Array.isArray(k)?k:CATALOG[k];
     if(i<0)(w.ex=w.ex||[]).push([n,m]); else w.ex[i]=w.ex[i]&&w.ex[i][2]?[n,m,w.ex[i][2]]:[n,m];  // a swap keeps the station's time
     save(w);const y=scrollY;renderEditor(w);
     if(i<0){const r=app.querySelectorAll(".ed-row"),last=r[r.length-1];if(last)last.scrollIntoView({block:"center"});} else scrollTo(0,y);};
   pk.querySelector("#pkx").onclick=()=>close();
   pk.onkeydown=e=>{if(e.key==="Escape")close();};
   items.forEach(b=>b.onclick=()=>close(+b.dataset.k));
+  const nw=pk.querySelector("#pknew");nw.onclick=()=>{const t=q.value.trim().replace(/\s+/g," ");if(t)close([t,NEWMV]);};
   q.oninput=()=>{const ws=q.value.toLowerCase().split(/\s+/).filter(Boolean);let n=0;
-    items.forEach((b,k)=>{const hit=ws.every(x=>lc[k].includes(x));b.hidden=!hit;n+=hit;});pk.querySelector("#pk0").hidden=n>0;};
+    items.forEach((b,k)=>{const hit=ws.every(x=>lc[k].includes(x));b.hidden=!hit;n+=hit;});pk.querySelector("#pk0").hidden=n>0;
+    const t=q.value.trim();nw.hidden=!t||lc.includes(t.toLowerCase());nw.innerHTML=`${ICON_PLUS}<span>Add “${esc(t)}” as a new exercise</span>`;};
   thumbs(items.map(b=>b.querySelector(".tile")),t=>CATALOG[+t.parentNode.dataset.k],list);
   q.focus({preventScroll:true});
+}
+
+// paste a list of stations (one per line, like a recording transcript): each line is matched to a library exercise by
+// name; lines that don't match become "New move needed"; "?" or "Unknown" lines become unknown stations
+const words=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean).map(x=>x.length>3?x.replace(/s$/,""):x);  // squats = squat
+function matchStation(line){
+  const t=line.replace(/^\s*(\d+[.)]|[-*•])\s*/,"").replace(/\s+/g," ").trim();
+  if(!t)return undefined;
+  if(/^(\?+|unknown|null)$/i.test(t))return null;
+  const ex=CATALOG.find(c=>c[0].toLowerCase()===t.toLowerCase());if(ex)return [ex[0],ex[1]];
+  const a=words(t);let best=null,bs=0;
+  CATALOG.forEach(c=>{const b=words(c[0]),hit=a.filter(x=>b.includes(x)).length,sc=hit/Math.max(a.length,b.length);if(sc>bs){bs=sc;best=c;}});
+  return bs>=.75?[t,best[1]]:[t,NEWMV];
+}
+function openPaste(w){
+  stopAnim();
+  const pk=document.createElement("div");pk.className="picker";pk.setAttribute("role","dialog");pk.setAttribute("aria-modal","true");pk.setAttribute("aria-labelledby","pst");
+  pk.innerHTML=`<div class="pk-in"><header class="bar"><button class="iconbtn" id="psx" aria-label="Close">${ICON_X}</button><h1 id="pst">Paste stations</h1><button class="barbtn" id="psok">Add</button></header>
+    <label class="flbl" for="pstxt">One station per line, in order</label>
+    <textarea class="inp paste" id="pstxt" placeholder="Kettlebell Swing&#10;Push Up&#10;Unknown"></textarea>
+    <p class="note">Names that match the library get its animation. Others are added as "New move needed". Write Unknown for a station you couldn't read.</p></div>`;
+  app.appendChild(pk);
+  const close=()=>{const y=scrollY;renderEditor(w);scrollTo(0,y);};
+  pk.querySelector("#psx").onclick=close;pk.onkeydown=e=>{if(e.key==="Escape")close();};
+  pk.querySelector("#psok").onclick=()=>{
+    pk.querySelector("#pstxt").value.split(/\n/).forEach(l=>{const st=matchStation(l);if(st!==undefined)(w.ex=w.ex||[]).push(st);});
+    save(w);close();};
+  pk.querySelector("#pstxt").focus();
 }
 
 applyStore();

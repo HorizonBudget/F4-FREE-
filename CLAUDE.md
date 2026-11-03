@@ -7,6 +7,8 @@ Animation review page: https://claude.ai/artifact/QtiVLqLyk5voZP1EjAbGmZ (built 
 
 Saved data: the app keeps custom workouts and edits in its database, doc `app/store` (field `json` = `{edits, custom}`), with a browser copy under `hw-custom`. Both artifacts declare `db` and `user`.
 
+Added workouts: David adds F45 workouts that aren't in `W` yet with **+ > Add F45 workout**. They live in `app/store` `custom[]` with `added:1` and `ver` (next letter when the name already exists) and show an "Added" tag. A station whose move is `"_new"` has no animation yet ("New move needed"). When he asks you to bring them in: read `app/store` with `ArtifactData` `get`, build each `_new` move, add the workout to `W` (and `BASE` follows), then remove those entries from `custom` (pinned `update` with `if_version`) so they don't show twice. Skip ones whose stations match an existing version.
+
 ## Where the project lives
 GitHub repo `HorizonBudget/F4-FREE-` (https://github.com/HorizonBudget/F4-FREE-) is the home copy, and David works from Claude Code cloud sessions. After each change, republish `index.html` to the artifact above so the viewable page stays current. David is a beginner with git and GitHub, so give him very basic step-by-step instructions.
 
