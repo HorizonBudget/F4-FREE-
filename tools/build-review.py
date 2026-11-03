@@ -33,6 +33,13 @@ css = """<style>
 .rv-body textarea{width:100%;min-height:52px;resize:vertical;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:15px/1.4 var(--body);padding:8px 10px}
 .rv-body button:focus-visible,.seg button:focus-visible,.rv-body textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rv-empty{color:var(--muted);padding:24px 0}
+.rv-pair{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--line)}
+.rv-pair figure{margin:0;background:var(--surface)}.rv-pair figcaption{text-align:center;font:600 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 0 8px}
+.rv-card.alt{border-color:#2a9d6c}
+.rv-why{font-size:13.5px;line-height:1.45;margin:10px 0 0}.rv-why a{color:var(--accent)}
+.rv-nw{width:100%;margin-top:8px;min-height:40px;border-radius:6px;border:1px dashed var(--line);background:none;color:var(--muted);font:600 13px var(--body);cursor:pointer}
+.rv-nw[aria-pressed="true"]{border-color:var(--accent);color:var(--fg)}
+@media (min-width:700px){.rv-card.cmp{grid-column:1/-1}}
 </style>
 """
 script_start = head.index("<script>")

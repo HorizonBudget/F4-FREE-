@@ -884,6 +884,15 @@ const M = {
  heeltouch:{f:["heelA","heelB"],d:.45},
  kneelpress:{f:["kneelRack","kneelOver"],d:.75}
 };
+// lookup proposals: an exercise checked against how it's done (web lookup) that differed a lot gets a proposed version.
+// ALT[moveKey] = {alt:"altMoveKey", why:"one line", src:"url"}. The review page shows both side by side; David picks.
+const ALT={};
+// --- lookup batch 1 ---
+// --- end lookup batch 1 ---
+// --- lookup batch 2 ---
+// --- end lookup batch 2 ---
+// --- lookup batch 3 ---
+// --- end lookup batch 3 ---
 for(const k in M)M[k].key=k;  // lets the contact planner spot slider moves
 
 /* 3D skeleton: x = forward, y = up, z = the figure's near side. Drawn in a fixed three-quarter (isometric-style) camera. */
@@ -943,6 +952,7 @@ function prep(p){
   const q=fillPose(p), J=fk3(q); let off;
   if(q.fixed) off=[q.fixed[0],q.fixed[1],0];
   else off=[q.dx,-lowest(q,J)+.8+q.lift,q.dz];
+  if(p._view){const o=rotY([off[0],0,off[2]],p._view);off[0]=o[0];off[2]=o[2];}  // a move's own camera angle turns its travel too
   let mn=Infinity,mx=-Infinity;
   for(const k in J){const s=proj([J[k][0],J[k][1]+off[1],J[k][2]]);mn=Math.min(mn,s[0]);mx=Math.max(mx,s[0]);}
   q.ox=off[0];q.oy=off[1];q.oz=off[2];q.sc=50-(mn+mx)/2;
@@ -952,6 +962,10 @@ function prep(p){
 // support height: lowest wrist or elbow (hands or forearms on the floor)
 const sup=J=>Math.min(J.A1[1],J.A2[1],J.E1[1],J.E2[1]);
 const PREP={}; for(const k in P) PREP[k]=prep(P[k]);
+// view: a move can turn the figure to suit it (degrees around vertical: view:-55 turns a move to face the camera, view:55 to a true side view).
+// Its keyframes become turned copies ("pose@55"), so contacts and framing all follow.
+for(const k in M){const v=M[k].view;if(!v)continue;
+  M[k].f=M[k].f.map(f=>{const n=f+"@"+v;if(!PREP[n]){P[n]=mk(P[f],{yaw:(P[f].yaw||0)+v,_view:v});PREP[n]=prep(P[n]);}return n;});}
 const BK=["t","hd","v","r","yaw","pa1","pa2","pl1","pl2","ox","oy","oz","sc","lift","pf","lr1","lr2","fx","sy","pin","ya1","ya2","yl1","yl2","pf1","pf2","ph","g1","g2"];
 function blend(A,Bp,t){
   const r={}; BK.forEach(k=>r[k]=lerp(A[k],Bp[k],t));
