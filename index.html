@@ -136,6 +136,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nm{display:block;color:var(--accent);font:600 11px/1.3 var(--body);letter-spacing:.02em}
 .newmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .newmenu[hidden]{display:none}
+.newmenu .mq{grid-column:1/-1;margin:0;color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--fg);color:var(--bg);font:600 14px/1.35 var(--body);padding:12px 16px;border-radius:8px;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .newmenu button{min-height:56px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 14px/1.25 var(--body);cursor:pointer;padding:8px;text-align:left}
 .newmenu button small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px}
 .warn{color:var(--accent);font-size:13px;margin:10px 0 0}
@@ -1263,7 +1265,8 @@ function renderList(){
   const chips=(list,cur,k,label)=>`<div class="filters" role="group" aria-label="${label}"><span class="flabel">${label}</span>
     ${list.map(f=>`<button class="chip" aria-pressed="${f===cur}" data-${k}="${f}">${f}</button>`).join("")}</div>`;
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Choose logo color" aria-expanded="false">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add a workout">${ICON_PLUS}</button></header>
+  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Choose logo color" aria-expanded="false">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add" aria-expanded="false" aria-controls="newmenu">${ICON_PLUS}</button></header>
+  <div class="newmenu" id="newmenu" hidden><button id="mkw">Add workout<small>Build one from the library</small></button><button id="mkm">Add movement<small>Describe it and Claude animates it</small></button>${(()=>{const q=Object.values(REQ).filter(r=>r&&r.desc&&r.status!=="built").length;return q?`<p class="mq">${q} movement${q>1?"s":""} waiting to be animated</p>`:"";})()}</div>
   <div class="logos" id="logos" role="group" aria-label="Logo color" hidden>
     ${Object.keys(LOGOS).map(k=>`<button data-k="${k}" aria-pressed="${k===logo}">${logoSVG(k)}<span>${LOGOS[k].name}</span></button>`).join("")}
   </div>
@@ -1285,7 +1288,10 @@ function renderList(){
     try{localStorage.setItem("hw-filter",filter);localStorage.setItem("hw-cat",catF);localStorage.setItem("hw-mine",mine?"1":"0");}catch(e){}
     renderList();});
   app.querySelectorAll(".row").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id;});
-  app.querySelectorAll("#new,#new2").forEach(b=>b.onclick=()=>newW(true));
+  const nb=document.getElementById("new"), nm=document.getElementById("newmenu");
+  nb.onclick=()=>{nm.hidden=!nm.hidden;nb.setAttribute("aria-expanded",!nm.hidden);if(!nm.hidden)document.getElementById("mkw").focus();};
+  document.getElementById("mkw").onclick=()=>newW(true);document.getElementById("mkm").onclick=()=>openDescribe(null,-1,"");
+  const n2=document.getElementById("new2");if(n2)n2.onclick=()=>newW(true);
   const lb=document.getElementById("logo"), lp=document.getElementById("logos");
   lb.onclick=()=>{lp.hidden=!lp.hidden;lb.setAttribute("aria-expanded",!lp.hidden);};
   lp.querySelectorAll("button").forEach(b=>b.onclick=()=>{logo=b.dataset.k;try{localStorage.setItem("hw-logo",logo);}catch(e){}setIcon();renderList();});
@@ -1643,18 +1649,21 @@ function thumbs(tiles,exOf,root){
 // exercise picker: every exercise in the library, searchable, each with a preview
 function openPicker(w,i){
   stopAnim();
-  const pk=document.createElement("div"), lc=CATALOG.map(c=>c[0].toLowerCase());
+  // the library plus movements David asked for (queued ones add a stand-in station until they're built)
+  const CAT=CATALOG.concat(Object.values(REQ).filter(r=>r&&r.name&&r.desc&&!CATALOG.some(c=>c[0].toLowerCase()===String(r.name).toLowerCase()))
+    .map(r=>[String(r.name),r.status==="built"&&M[r.move]?r.move:NEWMV])).sort((a,b)=>a[0].localeCompare(b[0]));
+  const pk=document.createElement("div"), lc=CAT.map(c=>c[0].toLowerCase());
   pk.className="picker";pk.setAttribute("role","dialog");pk.setAttribute("aria-modal","true");pk.setAttribute("aria-labelledby","pkt");
   pk.innerHTML=`<div class="pk-in"><header class="bar"><button class="iconbtn" id="pkx" aria-label="Close">${ICON_X}</button><h1 id="pkt">${i<0?"Add station":"Swap station "+(i+1)}</h1><span></span></header>
-    <input class="inp" id="pkq" type="search" placeholder="Search ${CATALOG.length} exercises" aria-label="Search exercises" autocomplete="off">
+    <input class="inp" id="pkq" type="search" placeholder="Search ${CAT.length} exercises" aria-label="Search exercises" autocomplete="off">
     <button class="pk-new" id="pknew" hidden></button>
-    <div class="pk-list" id="pkl">${CATALOG.map(([n],k)=>`<button class="pk-item" data-k="${k}"><div class="tile"><canvas aria-hidden="true"></canvas></div><span>${esc(n)}</span></button>`).join("")}
+    <div class="pk-list" id="pkl">${CAT.map(([n,m],k)=>`<button class="pk-item" data-k="${k}"><div class="tile"><canvas aria-hidden="true"></canvas></div><span>${esc(n)}${m===NEWMV?`<small class="nm">Animation queued</small>`:""}</span></button>`).join("")}
     <div class="empty" id="pk0" hidden>No matching exercises.</div></div></div>`;
   app.appendChild(pk);
   const q=pk.querySelector("#pkq"), list=pk.querySelector("#pkl"), items=[...list.querySelectorAll(".pk-item")];
   const close=k=>{stopAnim();
     if(k==null){const y=scrollY;renderEditor(w);scrollTo(0,y);const b=i<0?document.getElementById("add"):app.querySelector(`[data-i="${i}"] [data-a="swap"]`);if(b)b.focus({preventScroll:true});return;}
-    const [n,m]=Array.isArray(k)?k:CATALOG[k];
+    const [n,m]=Array.isArray(k)?k:CAT[k];
     if(i<0)(w.ex=w.ex||[]).push([n,m]); else w.ex[i]=w.ex[i]&&w.ex[i][2]?[n,m,w.ex[i][2]]:[n,m];  // a swap keeps the station's time
     save(w);const y=scrollY;renderEditor(w);
     if(i<0){const r=app.querySelectorAll(".ed-row"),last=r[r.length-1];if(last)last.scrollIntoView({block:"center"});} else scrollTo(0,y);};
@@ -1665,7 +1674,7 @@ function openPicker(w,i){
   q.oninput=()=>{const ws=q.value.toLowerCase().split(/\s+/).filter(Boolean);let n=0;
     items.forEach((b,k)=>{const hit=ws.every(x=>lc[k].includes(x));b.hidden=!hit;n+=hit;});pk.querySelector("#pk0").hidden=n>0;
     const t=q.value.trim();nw.hidden=!t||lc.includes(t.toLowerCase());nw.innerHTML=`${ICON_PLUS}<span>Add “${esc(t)}” as a new exercise</span>`;};
-  thumbs(items.map(b=>b.querySelector(".tile")),t=>CATALOG[+t.parentNode.dataset.k],list);
+  thumbs(items.map(b=>b.querySelector(".tile")),t=>CAT[+t.parentNode.dataset.k],list);
   q.focus({preventScroll:true});
 }
 
@@ -1709,20 +1718,22 @@ async function requestMove(name,desc){
   const id=slug(name),r={name,desc,status:"queued",move:"",at:Date.now()};REQ[id]=r;
   try{if(movesCol)await movesCol.doc(id).set(r);}catch(e){}
 }
+function toast(t){const o=document.querySelector(".toast");if(o)o.remove();const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),4500);}
 function openDescribe(w,i,name){
   stopAnim();
   const r=reqOf(name)||{}, pk=document.createElement("div");pk.className="picker";pk.setAttribute("role","dialog");pk.setAttribute("aria-modal","true");pk.setAttribute("aria-labelledby","dst");
-  pk.innerHTML=`<div class="pk-in"><header class="bar"><button class="iconbtn" id="dsx" aria-label="Close">${ICON_X}</button><h1 id="dst">New exercise</h1><button class="barbtn" id="dsok">Add</button></header>
+  pk.innerHTML=`<div class="pk-in"><header class="bar"><button class="iconbtn" id="dsx" aria-label="Close">${ICON_X}</button><h1 id="dst">${w?"New exercise":"New movement"}</h1><button class="barbtn" id="dsok">Add</button></header>
     <label class="flbl" for="dsname">Name</label><input class="inp" id="dsname" maxlength="80" autocomplete="off" value="${esc(name)}">
     <label class="flbl" for="dsdesc" style="margin-top:14px;display:block">How is it done?</label>
     <textarea class="inp paste" id="dsdesc" placeholder="Start position, the movement, equipment, how many reps of each part. For example: stand holding one kettlebell, swing it between the legs, snap the hips and punch it overhead, then lower it back.">${esc(r.desc||"")}</textarea>
-    <p class="note">Claude animates queued exercises the next time it runs. Until then the station shows a stand-in.</p></div>`;
+    <p class="note">Claude animates queued movements the next time it runs (twice a day)${w?". Until then the station shows a stand-in":", and you'll find it in the exercise search when you build a workout"}.</p></div>`;
   app.appendChild(pk);
-  const close=()=>{const y=scrollY;renderEditor(w);scrollTo(0,y);};
+  const close=()=>{if(!w){pk.remove();route();return;}const y=scrollY;renderEditor(w);scrollTo(0,y);};
   pk.querySelector("#dsx").onclick=close;pk.onkeydown=e=>{if(e.key==="Escape")close();};
   pk.querySelector("#dsok").onclick=()=>{
     const n=pk.querySelector("#dsname").value.trim().replace(/\s+/g," "), d=pk.querySelector("#dsdesc").value.trim();
     if(!n){pk.querySelector("#dsname").focus();return;}
+    if(!w){if(!d){pk.querySelector("#dsdesc").focus();return;}requestMove(n,d);close();toast(`“${n}” is queued. Claude animates it within about 12 hours.`);return;}  // movement only: just queue it
     const st=i>=0&&w.ex[i]&&w.ex[i][2]?[n,NEWMV,w.ex[i][2]]:[n,NEWMV];
     if(i<0)(w.ex=w.ex||[]).push(st); else w.ex[i]=st;
     if(d)requestMove(n,d);save(w);close();};
