@@ -142,6 +142,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .paste{width:100%;min-height:200px;resize:vertical;margin-top:8px;text-transform:none;letter-spacing:0;font:15px/1.45 var(--body)}
 .pk-new{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:8px 0;padding:8px 12px;border:1px dashed var(--accent);border-radius:8px;background:none;color:var(--fg);font:600 14px var(--body);cursor:pointer;text-align:left}
 .pk-new[hidden]{display:none}
+.nmbtn{display:inline-block;margin-top:6px;padding:6px 10px;border:1px solid var(--accent);border-radius:6px;background:none;color:var(--accent);font:600 12px var(--body);cursor:pointer;min-height:32px}
 .tag.ed{background:none;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .barbtn{justify-self:end;min-width:44px;height:44px;padding:0 4px;border:0;background:none;color:var(--accent);font:600 13px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:8px}
 .barbtn:focus-visible,.ib:focus-visible,.tsel:focus-visible,.pk-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -965,7 +966,7 @@ const SC={
 
 function buildFigure(cv,ex){
   // a move that isn't built yet shows a simple stand-in (calf raise)
-  const [name,move]=ex, mv=M[move]||M.calf, prop=propOf(name,move), scene=sceneOf(name,move);
+  const [name,move]=ex, mv=M[move]||M[builtMove(name)]||M.calf, prop=propOf(name,move), scene=sceneOf(name,move);
   const lateral=mv.f.filter(f=>PREP[f].v>.5).length>mv.f.length/2;
   const fig={cv,ctx:cv.getContext("2d"),mv,prop,scene,scFixed:null,cones:null};
   if(scene==="bike"||scene==="rower"||scene==="ski") fig.scFixed=50-proj(SC[scene].center)[0];
@@ -1064,25 +1065,26 @@ try{const f=localStorage.getItem("hw-filter"),c=localStorage.getItem("hw-cat");i
 const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.bn]||autoBadge(w.name);return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${esc(m)}</div>`;};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const tags=w=>`${w.cat?`<span class="tag${w.cat==="Recovery"?" rec":""}">${w.cat}</span>`:""}<span>${w.type}</span>`+(w.custom?w.added?`<span class="tag add">Added</span>`:`<span class="tag cus">Custom</span>`:"")+(w.edited?`<span class="tag ed">Edited</span>`:"");
+const tags=w=>`${w.cat?`<span class="tag${w.cat==="Recovery"?" rec":""}">${w.cat}</span>`:""}<span>${w.type}</span>`+(w.custom?`<span class="tag cus">Custom</span>`:"")+(w.edited?`<span class="tag ed">Edited</span>`:"");
 const ICON_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
 /* ---------------- logo ---------------- */
 // Home Interval Ring: work arc + knob, shorter rest arc, house with a play-shaped door. The user picks a color version (saved on this device)
 const LOGOS={
-  sunrise:{name:"Sunrise",tile:"#FFF1E2",work:"#E9573A",rest:"#F29A16",house:"#4A2E3F"},
-  mint:{name:"Mint",tile:"#0D5C5A",work:"#C8F169",rest:"#4FB6D8",house:"#FFFFFF"},
+  sunrise:{name:"Sunrise",tile:"#FFF1E2",work:"#F2603F",rest:"#FFB63D",house:"#4A2E3F"},
+  mint:{name:"Mint",tile:"#0D5C5A",work:"#C8F169",rest:"#7FD9E8",house:"#FFFFFF"},
   berry:{name:"Berry",tile:"#2B1736",work:"#FF6A95",rest:"#B8A6FF",house:"#FFF2F5"},
   light:{name:"Mono light",tile:"#FFFFFF",work:"#14162A",rest:"#14162A",house:"#14162A"},
   dark:{name:"Mono dark",tile:"#14162A",work:"#FFFFFF",rest:"#FFFFFF",house:"#FFFFFF"}
 };
 let logo="sunrise", logoN=0;
 try{const l=localStorage.getItem("hw-logo");if(LOGOS[l])logo=l;}catch(e){}
+// Home Interval Ring, as in logo round 1: work arc + short rest arc around a house with a door
 function logoSVG(k){
-  const c=LOGOS[k], m="lgm"+(logoN++);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><defs><mask id="${m}" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><path d="M240 268L240 324L288 296Z" stroke="#000" stroke-width="10" stroke-linejoin="round"/></mask></defs>`+
-    `<rect width="512" height="512" rx="112" fill="${c.tile}"/><g fill="none" stroke-width="52" stroke-linecap="round"><path d="M366.76 392.78A176 176 0 1 1 198.70 89.59" stroke="${c.work}"/><path d="M313.30 89.59A176 176 0 0 1 427.49 295.59" stroke="${c.rest}"/></g>`+
-    `<circle cx="198.70" cy="89.59" r="36" fill="${c.work}"/><path d="M256 186L326 246L326 340L186 340L186 246Z" fill="${c.house}" stroke="${c.house}" stroke-width="14" stroke-linejoin="round" mask="url(#${m})"/></svg>`;
+  const c=LOGOS[k];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="${c.tile}"/>`+
+    `<g fill="none" stroke-width="52" stroke-linecap="round"><path d="M318.93 100.23A168 168 0 1 1 91.67 290.93" stroke="${c.work}"/><path d="M100.23 193.07A168 168 0 0 1 193.07 100.23" stroke="${c.rest}"/></g>`+
+    `<path d="M256 168L340 240V334a14 14 0 0 1-14 14H186a14 14 0 0 1-14-14V240ZM234 348V304a22 22 0 0 1 44 0V348Z" fill="${c.house}" fill-rule="evenodd" stroke="${c.house}" stroke-width="14" stroke-linejoin="round"/></svg>`;
 }
 function setIcon(){
   let l=document.querySelector('link[rel="icon"]');
@@ -1103,8 +1105,7 @@ function renderList(){
   const chips=(list,cur,k,label)=>`<div class="filters" role="group" aria-label="${label}"><span class="flabel">${label}</span>
     ${list.map(f=>`<button class="chip" aria-pressed="${f===cur}" data-${k}="${f}">${f}</button>`).join("")}</div>`;
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Choose logo color" aria-expanded="false">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add a workout" aria-expanded="false" aria-controls="newmenu">${ICON_PLUS}</button></header>
-  <div class="newmenu" id="newmenu" hidden><button id="mkcustom">New workout<small>Build your own from the library</small></button><button id="mkadded">Add F45 workout<small>One that isn't in the list yet</small></button></div>
+  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Choose logo color" aria-expanded="false">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add a workout">${ICON_PLUS}</button></header>
   <div class="logos" id="logos" role="group" aria-label="Logo color" hidden>
     ${Object.keys(LOGOS).map(k=>`<button data-k="${k}" aria-pressed="${k===logo}">${logoSVG(k)}<span>${LOGOS[k].name}</span></button>`).join("")}
   </div>
@@ -1126,10 +1127,7 @@ function renderList(){
     try{localStorage.setItem("hw-filter",filter);localStorage.setItem("hw-cat",catF);localStorage.setItem("hw-mine",mine?"1":"0");}catch(e){}
     renderList();});
   app.querySelectorAll(".row").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id;});
-  const nb=document.getElementById("new"), nm=document.getElementById("newmenu");
-  nb.onclick=()=>{nm.hidden=!nm.hidden;nb.setAttribute("aria-expanded",!nm.hidden);if(!nm.hidden)document.getElementById("mkadded").focus();};
-  document.getElementById("mkcustom").onclick=()=>newW(false);document.getElementById("mkadded").onclick=()=>newW(true);
-  const n2=document.getElementById("new2");if(n2)n2.onclick=()=>newW(false);
+  app.querySelectorAll("#new,#new2").forEach(b=>b.onclick=()=>newW(true));
   const lb=document.getElementById("logo"), lp=document.getElementById("logos");
   lb.onclick=()=>{lp.hidden=!lp.hidden;lb.setAttribute("aria-expanded",!lp.hidden);};
   lp.querySelectorAll("button").forEach(b=>b.onclick=()=>{logo=b.dataset.k;try{localStorage.setItem("hw-logo",logo);}catch(e){}setIcon();renderList();});
@@ -1146,7 +1144,7 @@ function renderDetail(w){
     ${props.size?`<div class="equip">${[...props].map(k=>`<span>${EQUIP[k]}</span>`).join("")}</div>`:""}
   </div></section>
   ${w.ex&&w.ex.length?`<div class="sechead"><h3>Stations</h3><div class="acts"><button class="play" id="play">${playing?"Pause":"Play"}</button>${w.ex.some(Boolean)?`<button class="start" id="start">Start workout</button>`:""}</div></div>
-  <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}${e[2]?` <small>${fmtSecs(e[2])}</small>`:""}${e[1]===NEWMV?`<small class="nm">New move needed</small>`:""}</div></div>`
+  <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}${e[2]?` <small>${fmtSecs(e[2])}</small>`:""}${nmLabel(e)}</div></div>`
     :`<div class="station"><div class="tile missing"><span class="num">${i+1}</span>Not readable in the recording</div><div class="label" style="color:var(--muted)">Unknown</div></div>`).join("")}</div>
   ${w.note?`<p class="note">${w.note}</p>`:""}
   <p class="note">Stick figures are simplified 3D views of each move, so use them as a reminder, not a form guide.</p>`
@@ -1369,6 +1367,9 @@ async function pushDb(){  // one write at a time; edits made meanwhile go out in
 (async()=>{
   let db=null;try{db=window.claude&&await window.claude.use("db");}catch(e){}
   if(!db)return;
+  movesCol=db.collection("moves");
+  movesCol.onSnapshot(qs=>{const r={};qs.docs.forEach(d=>{r[d.id]=d.data()||{};});REQ=r;
+    if(!/\/(edit|run|start)$/.test(location.hash))route();},()=>{});
   dbRef=db.doc("app/store");let first=true;
   dbRef.onSnapshot(snap=>{
     if(snap.hasPendingWrites)return;
@@ -1422,21 +1423,21 @@ function newW(added){
   const w={id:"c-"+Date.now().toString(36),name:added?"":"New workout",ver:"",type:"Bodyweight",cat:"",dur:"",ex:[],custom:true,added:!!added};
   W.push(w);enav=false;location.hash=w.id+"/edit";
 }
-const doneEdit=w=>{enav?history.back():location.replace("#"+w.id);};
+const doneEdit=w=>{if(!w.name.trim()){w.name="Untitled";save(w);}enav?history.back():location.replace("#"+w.id);};
 
 function renderEditor(w){
   stopAnim();
   const ex=w.ex||[];
   const opts=s=>`<option value="">Default</option>`+[...new Set([...TOPTS,s].filter(Boolean))].sort((a,b)=>a-b).map(t=>`<option value="${t}"${t===s?" selected":""}>${fmtSecs(t)}</option>`).join("");
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn" id="back" aria-label="Done editing">${ICON_BACK}</button><h1>${w.added?"Add workout":"Edit workout"}</h1><button class="barbtn" id="done">Done</button></header>
-  <label class="flbl" for="wname">Name${w.added?` <span id="wver">${w.ver?"· "+esc(w.ver):""}</span>`:""}</label><input class="inp" id="wname" maxlength="40" autocomplete="off" value="${esc(w.name)}"${w.added?` placeholder="Workout name, as in the F45 app"`:""}>
+  <header class="bar"><button class="iconbtn" id="back" aria-label="Done editing">${ICON_BACK}</button><h1>${w.added&&!w.ex.length?"Add workout":"Edit workout"}</h1><button class="barbtn" id="done">Done</button></header>
+  <label class="flbl" for="wname">Name${w.added?` <span id="wver">${w.ver?"· "+esc(w.ver):""}</span>`:""}</label><input class="inp" id="wname" maxlength="40" autocomplete="off" value="${esc(w.name)}"${w.added?` placeholder="Workout name"`:""}>
   ${w.added?`<p class="warn" id="wdup"${dupOf(w)?"":" hidden"}>Already in the list with the same stations, so this one isn't needed.</p>`:""}
   ${w.custom?`<div class="ed-tags"><label class="flbl" for="wtype">Equipment<select class="inp" id="wtype">${EQUIPS.slice(1).map(t=>`<option${t===w.type?" selected":""}>${t}</option>`).join("")}</select></label>
     <label class="flbl" for="wcat">Type<select class="inp" id="wcat"><option value="">None</option>${CATS.slice(1).map(t=>`<option${t===w.cat?" selected":""}>${t}</option>`).join("")}</select></label></div>`:""}
   <div class="sechead"><h3>Stations</h3><span class="count">${ex.length}</span></div>
   ${ex.length?`<ol class="ed-list">${ex.map((e,i)=>`<li class="ed-row">
-    <div class="ed-name${e?"":" unk"}"><div class="tile${e?"":" missing"}"${e?` data-k="${i}"`:""}>${e?`<canvas aria-hidden="true"></canvas>`:"?"}<span class="num">${i+1}</span></div><span>${e?esc(e[0]):"Unknown"}${e&&e[1]===NEWMV?`<small class="nm">New move needed</small>`:""}</span></div>
+    <div class="ed-name${e?"":" unk"}"><div class="tile${e?"":" missing"}"${e?` data-k="${i}"`:""}>${e?`<canvas aria-hidden="true"></canvas>`:"?"}<span class="num">${i+1}</span></div><span>${e?esc(e[0]):"Unknown"}${nmLabel(e)}${e&&e[1]===NEWMV&&!builtMove(e[0])&&!(reqOf(e[0])||{}).desc?`<button class="nmbtn" data-desc="${i}">Describe it</button>`:""}</span></div>
     <div class="ed-acts" data-i="${i}">
       <button class="ib" data-a="up" aria-label="Move station ${i+1} up"${i?"":" disabled"}>${ICON_UP}</button>
       <button class="ib" data-a="down" aria-label="Move station ${i+1} down"${i<ex.length-1?"":" disabled"}>${ICON_DOWN}</button>
@@ -1446,7 +1447,7 @@ function renderEditor(w){
     </div></li>`).join("")}</ol>`:`<div class="empty">No stations yet. Add your first one below.</div>`}
   <button class="bigbtn" id="add">Add station</button>
   <button class="bigbtn ghost" id="paste">Paste a station list</button>
-  ${w.added?`<p class="note">Stations without an animation yet show a stand-in marked "New move needed". Ask Claude to build them and to add this workout to the main list.</p>`:""}
+  <p class="note">Exercise not in the library? Search for it, tap "Add as a new exercise" and describe how it's done. It shows a stand-in until Claude animates it.</p>
   <p class="note">A station's time replaces the work time you pick when you start. Default uses that work time. Changes save as you go, on every device you use.</p>
   ${w.custom?`<button class="bigbtn danger" id="wdel">Delete workout</button>`:w.edited?`<button class="bigbtn danger" id="reset">Reset to original</button>`:""}`;
   const $=id=>document.getElementById(id), redo=(i,a)=>{const y=scrollY;renderEditor(w);scrollTo(0,y);const b=app.querySelector(`[data-i="${i}"] [data-a="${a}"]`);if(b&&!b.disabled)b.focus({preventScroll:true});};
@@ -1454,6 +1455,7 @@ function renderEditor(w){
   $("wname").oninput=e=>{w.name=e.target.value.trim()||(w.custom?(w.added?"":"Untitled"):w.bn);save(w);
     if($("wver"))$("wver").textContent=w.ver?"· "+w.ver:"";if($("wdup"))$("wdup").hidden=!dupOf(w);};
   $("paste").onclick=()=>openPaste(w);
+  app.querySelectorAll("[data-desc]").forEach(b=>b.onclick=()=>openDescribe(w,+b.dataset.desc,w.ex[+b.dataset.desc][0]));
   $("add").onclick=()=>openPicker(w,-1);
   if($("wtype")){$("wtype").onchange=e=>{w.type=e.target.value;w.typeSet=1;save(w);};$("wcat").onchange=e=>{w.cat=e.target.value;save(w);};}
   app.querySelectorAll(".ed-acts").forEach(r=>{
@@ -1501,7 +1503,7 @@ function openPicker(w,i){
   pk.querySelector("#pkx").onclick=()=>close();
   pk.onkeydown=e=>{if(e.key==="Escape")close();};
   items.forEach(b=>b.onclick=()=>close(+b.dataset.k));
-  const nw=pk.querySelector("#pknew");nw.onclick=()=>{const t=q.value.trim().replace(/\s+/g," ");if(t)close([t,NEWMV]);};
+  const nw=pk.querySelector("#pknew");nw.onclick=()=>{const t=q.value.trim().replace(/\s+/g," ");if(t){close();openDescribe(w,i,t);}};
   q.oninput=()=>{const ws=q.value.toLowerCase().split(/\s+/).filter(Boolean);let n=0;
     items.forEach((b,k)=>{const hit=ws.every(x=>lc[k].includes(x));b.hidden=!hit;n+=hit;});pk.querySelector("#pk0").hidden=n>0;
     const t=q.value.trim();nw.hidden=!t||lc.includes(t.toLowerCase());nw.innerHTML=`${ICON_PLUS}<span>Add “${esc(t)}” as a new exercise</span>`;};
@@ -1535,6 +1537,38 @@ function openPaste(w){
     pk.querySelector("#pstxt").value.split(/\n/).forEach(l=>{const st=matchStation(l);if(st!==undefined)(w.ex=w.ex||[]).push(st);});
     save(w);close();};
   pk.querySelector("#pstxt").focus();
+}
+
+// new exercises: David describes the movement; the request goes to the app's database (collection "moves", doc id = slug of
+// the name: {name, desc, status:"queued"|"built", move, at}). Claude builds queued ones into M and sets status "built" + move,
+// and every station with that name then shows the new animation.
+let REQ={}, movesCol=null;
+const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,120)||"move";
+const reqOf=n=>REQ[slug(n)];
+const builtMove=n=>{const r=reqOf(n);return r&&r.status==="built"&&M[r.move]?r.move:null;};
+const nmLabel=e=>!e||e[1]!==NEWMV||builtMove(e[0])?"":`<small class="nm">${(reqOf(e[0])||{}).desc?"Animation queued":"New move needed"}</small>`;
+async function requestMove(name,desc){
+  const id=slug(name),r={name,desc,status:"queued",move:"",at:Date.now()};REQ[id]=r;
+  try{if(movesCol)await movesCol.doc(id).set(r);}catch(e){}
+}
+function openDescribe(w,i,name){
+  stopAnim();
+  const r=reqOf(name)||{}, pk=document.createElement("div");pk.className="picker";pk.setAttribute("role","dialog");pk.setAttribute("aria-modal","true");pk.setAttribute("aria-labelledby","dst");
+  pk.innerHTML=`<div class="pk-in"><header class="bar"><button class="iconbtn" id="dsx" aria-label="Close">${ICON_X}</button><h1 id="dst">New exercise</h1><button class="barbtn" id="dsok">Add</button></header>
+    <label class="flbl" for="dsname">Name</label><input class="inp" id="dsname" maxlength="80" autocomplete="off" value="${esc(name)}">
+    <label class="flbl" for="dsdesc" style="margin-top:14px;display:block">How is it done?</label>
+    <textarea class="inp paste" id="dsdesc" placeholder="Start position, the movement, equipment, how many reps of each part. For example: stand holding one kettlebell, swing it between the legs, snap the hips and punch it overhead, then lower it back.">${esc(r.desc||"")}</textarea>
+    <p class="note">Claude animates queued exercises the next time it runs. Until then the station shows a stand-in.</p></div>`;
+  app.appendChild(pk);
+  const close=()=>{const y=scrollY;renderEditor(w);scrollTo(0,y);};
+  pk.querySelector("#dsx").onclick=close;pk.onkeydown=e=>{if(e.key==="Escape")close();};
+  pk.querySelector("#dsok").onclick=()=>{
+    const n=pk.querySelector("#dsname").value.trim().replace(/\s+/g," "), d=pk.querySelector("#dsdesc").value.trim();
+    if(!n){pk.querySelector("#dsname").focus();return;}
+    const st=i>=0&&w.ex[i]&&w.ex[i][2]?[n,NEWMV,w.ex[i][2]]:[n,NEWMV];
+    if(i<0)(w.ex=w.ex||[]).push(st); else w.ex[i]=st;
+    if(d)requestMove(n,d);save(w);close();};
+  pk.querySelector(r.desc||!name?"#dsname":"#dsdesc").focus();
 }
 
 applyStore();
