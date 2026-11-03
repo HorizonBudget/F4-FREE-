@@ -892,6 +892,22 @@ const ALT={};
 // --- lookup batch 2 ---
 // --- end lookup batch 2 ---
 // --- lookup batch 3 ---
+// skipping = jump rope: feet together, small hops on the toes, elbows by the sides, hands out turning the rope
+P.skipAltA = mk(F,{a1:[10,42],a2:[-10,-42],l1:[3,0],l2:[-3,0],pf:22});
+P.skipAltB = mk(F,{a1:[13,58],a2:[-13,-58],l1:[3,0],l2:[-3,0],lift:5,pf:38});
+M.skipAlt={f:["skipAltA","skipAltB"],d:.2,flow:1};
+ALT.skip={alt:"skipAlt",why:"\"Skipping\" is jump rope: small two-foot hops on the toes with the hands turning the rope at the hips, not high-knee A-skips.",src:"https://workoutlabs.com/exercise-guide/rope-jumping-skipping/"};
+// lateral run + ground touch: at each end, sink the hips and touch the floor with the leading hand
+const latLeg=legs([.9,-.35,.35],[-.2,-.98,.05],[.9,-.35,-.35],[-.2,-.98,-.05],0);
+P.latTp = mk(P.lrW18,{v:0,t:112,...latLeg,...arms([.15,-.95,.3],[.15,-.97,.15],[-.15,-.97,-.15],[.15,-.97,-.1])});
+P.latTm = mk(P["lrW-18"],{v:0,t:112,...latLeg,...arms([-.15,-.97,.15],[.15,-.97,.1],[.15,-.95,-.3],[.15,-.97,-.15])});
+M.latrunAlt={f:[...LATR.slice(0,17),"latTp","latTp",...LATR.slice(16),"lrW-18","latTm","latTm"],d:.12,travel:1,smooth:1};
+ALT.latrun={alt:"latrunAlt",why:"Most-used name is \"Lateral Run + Ground Touch\": at each end you drop low and touch the floor before running back; the current one never touches.",src:"https://www.acefitness.org/resources/everyone/exercise-library/171/t-drill/"};
+// diagonal mountain climbers: each knee drives across the body toward the opposite elbow
+P.mcfastAlt1 = mk(P.mc1,{lr1:38});
+P.mcfastAlt2 = mk(P.mc2,{lr2:-38});
+M.mcfastAlt={f:["mcfastAlt1","mcX","mcfastAlt2","mcX"],d:.1,view:30};
+ALT.mcfast={alt:"mcfastAlt",why:"\"Mountain Climber Diagonal\" drives each knee across the body toward the opposite elbow; the current one drives the knees straight forward.",src:"https://fitbod.me/exercises/cross-body-mountain-climber"};
 // --- end lookup batch 3 ---
 for(const k in M)M[k].key=k;  // lets the contact planner spot slider moves
 
