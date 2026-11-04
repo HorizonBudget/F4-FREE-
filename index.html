@@ -1322,12 +1322,18 @@ function blend(A,Bp,t,P0,P3,f){  // P0/P3/f (optional): neighbouring keyframes, 
 // and no overshoot past a keyframe's value)
 const spl=(p0,p1,p2,p3,f)=>{const d0=p1-p0,d1=p2-p1,d2=p3-p2,m=(a,b)=>a*b>0?2*a*b/(a+b):0,m1=m(d0,d1),m2=m(d1,d2),f2=f*f,f3=f2*f;
   return (2*f3-3*f2+1)*p1+(f3-2*f2+f)*m1+(-2*f3+3*f2)*p2+(f3-f2)*m2;};
-function blend4(P0,A,Bp,P3,f){
-  const b=blend(A,Bp,f*f*(3-2*f),P0,P3,f), r={...b};  // b: direction-blended limbs (yawed forearms/shins), bp etc.
-  BK.forEach(k=>r[k]=spl(P0[k],A[k],Bp[k],P3[k],f));
-  ["a1","a2","l1","l2"].forEach((k,x)=>{const y=["ya1","ya2","yl1","yl2"][x],p=["pa1","pa2","pl1","pl2"][x];
-    if(Math.abs(A[y])<.5&&Math.abs(Bp[y])<.5&&!(A.aimb&&Bp.aimb))r[k]=[0,1].map(j=>spl(P0[k][j],A[k][j],Bp[k][j],P3[k][j],f));
-    else{r[k]=b[k];r[y]=b[y];r[p]=b[p];}});
+// spline set-up per transition is cached on the move (tangents only depend on the four keyframes), so each frame only evaluates
+const SK=["a1","a2","l1","l2"], SY=["ya1","ya2","yl1","yl2"], SP=["pa1","pa2","pl1","pl2"];
+const tan=(p0,p1,p2,p3)=>{const d0=p1-p0,d1=p2-p1,d2=p3-p2,m=(a,b)=>a*b>0?2*a*b/(a+b):0;return [p1,p2,m(d0,d1),m(d1,d2)];};
+const herm=(c,f)=>{const f2=f*f,f3=f2*f;return (2*f3-3*f2+1)*c[0]+(f3-2*f2+f)*c[2]+(-2*f3+3*f2)*c[1]+(f3-f2)*c[3];};
+function blend4(P0,A,Bp,P3,f,mv,i){
+  const cache=mv&&(mv._sc||(mv._sc=[])), C=cache&&cache[i]||(()=>{const c={k:{},aim:[]};
+    BK.forEach(k=>c.k[k]=tan(P0[k],A[k],Bp[k],P3[k]));
+    SK.forEach((k,x)=>{const y=SY[x];if(Math.abs(A[y])<.5&&Math.abs(Bp[y])<.5&&!(A.aimb&&Bp.aimb))c.k[k]=[0,1].map(j=>tan(P0[k][j],A[k][j],Bp[k][j],P3[k][j]));else c.aim.push(x);});
+    if(cache)cache[i]=c;return c;})();
+  const r={};for(const k in C.k){const c=C.k[k];r[k]=typeof c[0]==="number"?herm(c,f):[herm(c[0],f),herm(c[1],f)];}
+  r.bp=mix3(A.bp,Bp.bp,f*f*(3-2*f));
+  if(C.aim.length){const b=blend(A,Bp,f*f*(3-2*f),P0,P3,f);C.aim.forEach(x=>{r[SK[x]]=b[SK[x]];r[SY[x]]=b[SY[x]];r[SP[x]]=b[SP[x]];});}  // direction-blended limbs
   return r;
 }
 const ease=x=>{x=Math.min(1,Math.max(0,(x-.08)/.84));return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;};
@@ -1378,7 +1384,7 @@ function reach(s,J,c,T,sg){
 }
 function sample(mv,time){
   const fr=mv.f,n=fr.length,tt=time/mv.d,i=Math.floor(tt)%n,f=tt-Math.floor(tt),e=f*f*(3-2*f);
-  const i0=(i+n-1)%n,i3=(i+2)%n,A=PREP[fr[i]],B=PREP[fr[(i+1)%n]],s=blend4(PREP[fr[i0]],A,B,PREP[fr[i3]],f),{off,pl}=plantPlan(mv),o1=off[i],o2=off[(i+1)%n],T=pl[i];
+  const i0=(i+n-1)%n,i3=(i+2)%n,A=PREP[fr[i]],B=PREP[fr[(i+1)%n]],s=blend4(PREP[fr[i0]],A,B,PREP[fr[i3]],f,mv,i),{off,pl}=plantPlan(mv),o1=off[i],o2=off[(i+1)%n],T=pl[i];
   s.ox+=spl(off[i0][0],o1[0],o2[0],off[i3][0],f); s.oz+=spl(off[i0][1],o1[1],o2[1],off[i3][1],f);
   const J=fk3(s), g=-lowest(s,J);
   if(s.fx<.5&&Object.keys(T).length){
@@ -1656,7 +1662,8 @@ function renderDetail(w){
 function loop(){
   cancelAnimationFrame(raf);
   if(!playing) return;
-  const step=now=>{const t=now/1000;visible.forEach(f=>drawFigure(f,t+f.offset));raf=requestAnimationFrame(step);};
+  // small previews redraw at most 30 times a second (phones with 90/120 Hz screens would otherwise draw every list figure 4x as often)
+  let last=-1e9;const step=now=>{if(now-last>=31){last=now;const t=now/1000;visible.forEach(f=>drawFigure(f,t+f.offset));}raf=requestAnimationFrame(step);};
   raf=requestAnimationFrame(step);
 }
 /* ---------------- interval timer ---------------- */
@@ -1801,7 +1808,7 @@ function runTick(){
 }
 function runFrame(now){
   runTick();if(!run||run.done)return;
-  if(run.fig&&!reduce&&!run.paused) drawFigure(run.fig,now/1000);
+  if(run.fig&&!reduce&&!run.paused&&now-(run.drawn||0)>=15){run.drawn=now;drawFigure(run.fig,now/1000);}  // the big figure: up to 60 fps
   raf=requestAnimationFrame(runFrame);
 }
 function goStep(i){
