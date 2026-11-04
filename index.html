@@ -1467,6 +1467,16 @@ function sceneOf(name,move){
 }
 const EQUIP={db:"Dumbbells",kb:"Kettlebell",band:"Power band",mini:"Activation band",bar:"Barbell / Revo bar",ball:"Deadball / med ball",bike:"Bike erg",rower:"Row erg",ski:"Ski erg",rope:"Jump rope",ladder:"Agility ladder",cones:"Cones",slides:"Slides"};
 const INK="#1b1d2e", FAR="#8d92ad", MACH="#b6bacb", IRON="#2b2d3a";
+// outfits: colors per body part (near side; the far side is drawn a little darker) plus extras drawn on top
+const OUTFITS={
+  none:{name:"Classic"},
+  eighties:{name:"80s Aerobics",skin:"#e8b48c",torso:"#ff3d9a",tw:5.2,armU:"#e8b48c",armL:"#e8b48c",legU:"#7b3fe4",legL:"#7b3fe4",foot:"#f4f4f4",lw:3.6,
+    hair:"#4a2a12",band:"#19d3c5",warm:"#e4ff3a",cuff:"#19d3c5"},
+  santa:{name:"Santa",skin:"#f1c7a5",torso:"#d42a2a",tw:7,armU:"#d42a2a",armL:"#d42a2a",aw:4,legU:"#c42424",legL:"#c42424",lw:4,foot:"#1b1b1b",
+    boot:"#1b1b1b",belt:"#1b1b1b",buckle:"#f2c230",trim:"#ffffff",beard:"#ffffff",hat:"#d42a2a"}
+};
+let outfit="none";
+const shade=(c,k)=>{const n=parseInt(c.slice(1),16),f=x=>Math.round(x*(1-k));return "#"+[n>>16,(n>>8)&255,n&255].map(f).map(x=>x.toString(16).padStart(2,"0")).join("");};
 // a plain box prop: x0..x1 along the facing direction, h tall, half-width w
 const boxSC=(x0,x1,h,w)=>{const L=[],c=[[x0,-w],[x1,-w],[x1,w],[x0,w]];c.forEach((p,i)=>{const q=c[(i+1)%4];L.push([[p[0],0,p[1]],[q[0],0,q[1]],1.6],[[p[0],h,p[1]],[q[0],h,q[1]],1.6],[[p[0],0,p[1]],[p[0],h,p[1]],1.6]);});return {lines:L,circles:[]};};
 const SC={
@@ -1509,6 +1519,24 @@ function frameBox(fig){
   if(key)BOXES.set(key,b);
   return b;
 }
+function outfitExtras(O,S,W,P2,fwd,items,seg,dot,line){
+  const sv=(a,b)=>[a[0]-b[0],a[1]-b[1]],ln=v=>Math.hypot(v[0],v[1])||1,nv=v=>{const l=ln(v);return [v[0]/l,v[1]/l];};
+  const up=nv(sv(S.head,S.neck)), side=[-up[1],up[0]], h=S.head, at=(p,a,b)=>[p[0]+up[0]*a+side[0]*b,p[1]+up[1]*a+side[1]*b,p[2]];
+  const fp=P2(add(W.head,fwd)), fs=nv(sv(fp,h)), part=(a,b,t0,t1)=>[[a[0]+(b[0]-a[0])*t0,a[1]+(b[1]-a[1])*t0,a[2]],[a[0]+(b[0]-a[0])*t1,a[1]+(b[1]-a[1])*t1,b[2]]];
+  const draw=(d,f)=>items.push({d,f});
+  if(O.hair){dot(at(h,1.2,0),7.2,O.hair,0,.45);[[2,4.5],[2,-4.5],[-2.5,5.5],[-2.5,-5.5]].forEach(([a,b])=>dot(at(h,a,b),3.6,O.hair,0,.44));}
+  if(O.band){const a=at(h,3.4,-5.4),b=at(h,3.4,5.4);seg(a,b,O.band,2.4,.6);}
+  if(O.warm){[["K1","F1",0],["K2","F2",1]].forEach(([k,f,far])=>{const [a,b]=part(S[k],S[f],.45,1);seg(a,b,far?shade(O.warm,.25):O.warm,6,.05);});}
+  if(O.cuff){[["E1","A1",0],["E2","A2",1]].forEach(([e,w,far])=>{const [a,b]=part(S[e],S[w],.78,1);seg(a,b,far?shade(O.cuff,.25):O.cuff,4.6,.05);});}
+  if(O.boot){[["K1","F1",0],["K2","F2",1]].forEach(([k,f,far])=>{const [a,b]=part(S[k],S[f],.55,1.05);seg(a,b,O.boot,(O.lw||4)+2.2,.04);});}
+  if(O.trim){[["E1","A1"],["E2","A2"]].forEach(([e,w])=>{const [a,b]=part(S[e],S[w],.8,.95);seg(a,b,O.trim,5.4,.06);});}
+  if(O.belt){const [a,b]=part(S.hip,S.neck,.12,.2);seg(a,b,O.belt,(O.tw||7)+.6,.05);const m=part(S.hip,S.neck,.16,.16)[0];dot([m[0],m[1],m[2]+.08],1.9,O.buckle,1.4,.08);}
+  if(O.beard){dot([h[0]-up[0]*3.6+fs[0]*1.8,h[1]-up[1]*3.6+fs[1]*1.8,h[2]],3.7,O.beard,0,.55);}
+  if(O.hat){draw(h[2]+.7,()=>{const ctx=line.ctx;const b1=at(h,3.2,-6.4),b2=at(h,3.2,6.4),tip=[h[0]+up[0]*15-fs[0]*6,h[1]+up[1]*15-fs[1]*6];
+      ctx.fillStyle=O.hat;ctx.beginPath();ctx.moveTo(b1[0],b1[1]);ctx.quadraticCurveTo(h[0]+up[0]*13,h[1]+up[1]*13,tip[0],tip[1]);ctx.lineTo(b2[0],b2[1]);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=O.trim;ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(b1[0],b1[1]);ctx.lineTo(b2[0],b2[1]);ctx.stroke();
+      ctx.fillStyle=O.trim;ctx.beginPath();ctx.arc(tip[0],tip[1],2.4,0,7);ctx.fill();});}
+}
 function drawFigure(fig,time){
   const {ctx,cv}=fig, s=sample(fig.mv,time), J=fk3(s), off=[s.ox,s.oy,s.oz];
   const sc=fig.scFixed!=null?fig.scFixed:s.sc;
@@ -1517,7 +1545,7 @@ function drawFigure(fig,time){
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
   const k=cv.width/104; ctx.setTransform(k,0,0,k,2*k,8*k); ctx.lineCap="round"; ctx.lineJoin="round";
   if(fig.thumb){const b=fig.box||(fig.box=frameBox(fig));ctx.setTransform(k*b.z,0,0,k*b.z,k*(52-b.z*b.cx),k*(52-b.z*b.cy));}  // thumbnails: zoom to fit the whole move
-  const line=(a,b,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();};
+  const line=(a,b,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();};line.ctx=ctx;
   const flat=(c,r,col)=>{const g=P2(c);ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(g[0],g[1],r,r*sP*1.7,0,0,7);ctx.fill();};
   // floor: shadow, scene, sliders
   flat([W.hip[0],0,W.hip[2]],16,"rgba(27,29,46,.07)");
@@ -1535,12 +1563,15 @@ function drawFigure(fig,time){
   const dot=(a,r,c,stroke,dd)=>items.push({d:a[2]+(dd||0),f:()=>{ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);if(stroke){ctx.strokeStyle=c;ctx.lineWidth=stroke;ctx.stroke();}else{ctx.fillStyle=c;ctx.fill();}}});
   const fwd=rotY([1,0,0],s.yaw), lat=rotY([0,0,1],s.r+s.yaw);
   const [T1,T2]=toes(s,W), N1=handTip(W.A1,W.E1,fwd), N2=handTip(W.A2,W.E2,fwd);
-  seg(S.H2,S.K2,FAR,3.3);seg(S.K2,S.F2,FAR,3.3);seg(S.F2,P2(T2),FAR,3);
-  seg(S.H1,S.K1,INK,3.5);seg(S.K1,S.F1,INK,3.5);seg(S.F1,P2(T1),INK,3);
-  seg(S.H1,S.H2,INK,3);seg(S.hip,S.neck,INK,4,.01);seg(S.S1,S.S2,INK,3);
-  seg(S.S2,S.E2,FAR,3.1);seg(S.E2,S.A2,FAR,3.1);seg(S.A2,P2(N2),FAR,2.5);
-  seg(S.S1,S.E1,INK,3.3);seg(S.E1,S.A1,INK,3.3);seg(S.A1,P2(N1),INK,2.6);
-  dot(S.head,5.6,INK,0,.5);
+  const O=OUTFITS[fig.outfit||outfit]||OUTFITS.none, cn=(k,far)=>O[k]?(far?shade(O[k],.28):O[k]):(far?FAR:INK);
+  const lw=O.lw||3.4, aw=O.aw||3.2;
+  seg(S.H2,S.K2,cn("legU",1),lw-.1);seg(S.K2,S.F2,cn("legL",1),lw-.1);seg(S.F2,P2(T2),cn("foot",1),3);
+  seg(S.H1,S.K1,cn("legU"),lw+.1);seg(S.K1,S.F1,cn("legL"),lw+.1);seg(S.F1,P2(T1),cn("foot"),3);
+  seg(S.H1,S.H2,cn("legU"),3);seg(S.hip,S.neck,cn("torso"),O.tw||4,.01);seg(S.S1,S.S2,cn("torso"),3);
+  seg(S.S2,S.E2,cn("armU",1),aw-.1);seg(S.E2,S.A2,cn("armL",1),aw-.1);seg(S.A2,P2(N2),cn("skin",1),2.5);
+  seg(S.S1,S.E1,cn("armU"),aw+.1);seg(S.E1,S.A1,cn("armL"),aw+.1);seg(S.A1,P2(N1),cn("skin"),2.6);
+  dot(S.head,5.6,cn("skin"),0,.5);
+  if(O!==OUTFITS.none)outfitExtras(O,S,W,P2,fwd,items,seg,dot,line);
   // props sit in the palm (G = grip), between the wrist and the fingertips
   const G1=mix3(W.A1,N1,.5), G2=mix3(W.A2,N2,.5);
   const u1=norm(sub(W.A1,W.E1)), u2=norm(sub(W.A2,W.E2)), mid=mix3(G1,G2,.5);
