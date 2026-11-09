@@ -132,6 +132,43 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .stats div{background:var(--surface);border-radius:6px;padding:12px 6px;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
 .stats b{display:block;color:var(--fg);font:700 26px/1.1 var(--display);letter-spacing:0;font-variant-numeric:tabular-nums}
+/* run screen: the whole screen takes the theme's work or rest color, so you can tell at a glance */
+.run.tint{background:var(--rbg);color:var(--rfg);--ph:var(--rfg);--fg:var(--rfg);--muted:var(--rfg);--line:color-mix(in srgb,var(--rfg) 28%,transparent);--surface:color-mix(in srgb,var(--rfg) 12%,transparent)}
+.run.tint .ctrl.main{color:var(--rbg)}
+.run.tint .rname small,.run.tint .where small{opacity:.75}
+.run.tint .stage .num{background:var(--rfg);color:var(--rbg)}
+.where{display:flex;justify-content:center;gap:10px;margin:2px 0 6px}
+.where div{flex:1;max-width:150px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:6px 4px 7px}
+.where small{display:block;font:600 11px/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase}
+.where b{display:block;font:700 34px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.where:empty{display:none}
+/* workout log */
+.trk{background:var(--surface);color:var(--fg);border:2px solid var(--accent)}
+.trk.on{background:var(--accent);color:var(--ink)}
+.last{color:var(--accent)}
+.logp{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 0}
+.logp .inp{width:auto;flex:1;min-width:150px;color-scheme:dark}
+.logp .start{height:48px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}
+.cal-h h3{margin:0;font:700 22px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dw{text-align:center;color:var(--muted);font:600 11px/1 var(--body);letter-spacing:.08em;padding:4px 0}
+.cal button{aspect-ratio:1;min-height:42px;border:1px solid transparent;border-radius:8px;background:var(--surface);color:var(--fg);font:600 14px var(--body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0}
+.cal button.out{visibility:hidden}
+.cal button.today{border-color:var(--muted)}
+.cal button[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.dots{display:flex;gap:3px;height:9px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c);border:2px solid var(--c)}
+.dot.bw{background:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;color:var(--muted);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.lgrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:12px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lgrow .dot{width:12px;height:12px}
+.lgst{list-style:none;margin:0;padding:0}
+.lgst li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lgst li span:first-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.lgst li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.hdr2{display:flex;justify-content:flex-end;gap:2px}
 /* editing: Edited/Custom markers, the station editor and the exercise picker (a full-screen layer over the editor) */
 .tag.cus{background:#6b4fc8}
 .tag.add{background:#1f7a9c}
@@ -1647,9 +1684,9 @@ function drawFigure(fig,time){
 const app=document.getElementById("app");
 const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 // two filters, like the app: equipment (w.type) and workout type (w.cat)
-const EQUIPS=["All","Weighted","Bodyweight"], CATS=["All","Resistance","Cardio","Hybrid","Recovery"];
-let filter="All", catF="All", mine=false, playing=!reduce, figures=[], visible=new Set(), raf=0, io=null, offsets=[];
-try{const f=localStorage.getItem("hw-filter"),c=localStorage.getItem("hw-cat");if(EQUIPS.includes(f))filter=f;if(CATS.includes(c))catF=c;mine=f==="Custom"||localStorage.getItem("hw-mine")==="1";}catch(e){}
+const EQUIPS=["All","Weighted","Bodyweight"], CATS=["All","Resistance","Cardio","Hybrid"], SORTS=["Default","Least recent"];
+let filter="All", catF="All", sortF="Default", mine=false, playing=!reduce, figures=[], visible=new Set(), raf=0, io=null, offsets=[];
+try{const f=localStorage.getItem("hw-filter"),c=localStorage.getItem("hw-cat");if(EQUIPS.includes(f))filter=f;if(CATS.includes(c))catF=c;const so=localStorage.getItem("hw-sort");if(SORTS.includes(so))sortF=so;mine=f==="Custom"||localStorage.getItem("hw-mine")==="1";}catch(e){}
 
 const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.bn]||autoBadge(w.name);return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${esc(m)}</div>`;};
@@ -1690,12 +1727,14 @@ function stopAnim(){cancelAnimationFrame(raf);raf=0;if(io){io.disconnect();io=nu
 
 function renderList(){
   stopAnim();
-  const items=W.filter(w=>(filter==="All"||w.type===filter)&&(catF==="All"||w.cat===catF)&&(!mine||w.custom||w.edited));  // "Custom" = built or edited by you
+  let items=W.filter(w=>w.cat!=="Recovery"&&(filter==="All"||w.type===filter)&&(catF==="All"||w.cat===catF)&&(!mine||w.custom||w.edited));  // "Custom" = built or edited by you; Recovery workouts are hidden
+  const ld=new Map(items.map(w=>[w,lastDone(w)]));
+  if(sortF==="Least recent")items=items.map((w,i)=>[w,i]).sort((a,b)=>(!!b[0].ex-!!a[0].ex)||(ld.get(a[0])||"").localeCompare(ld.get(b[0])||"")||a[1]-b[1]).map(x=>x[0]);  // never done first, then oldest; not captured last
   const captured=items.filter(w=>w.ex).length;
   const chips=(list,cur,k,label)=>`<div class="filters" role="group" aria-label="${label}"><span class="flabel">${label}</span>
     ${list.map(f=>`<button class="chip" aria-pressed="${f===cur}" data-${k}="${f}">${f}</button>`).join("")}</div>`;
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Logo color and figure outfit" aria-expanded="${lookOpen}">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add" aria-expanded="false" aria-controls="newmenu">${ICON_PLUS}</button></header>
+  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Logo color and figure outfit" aria-expanded="${lookOpen}">${logoSVG(logo)}</button><h1>Workouts</h1><span class="hdr2"><button class="iconbtn" id="hist" aria-label="Workout history">${ICON_CAL}</button><button class="iconbtn" id="new" aria-label="Add" aria-expanded="false" aria-controls="newmenu">${ICON_PLUS}</button></span></header>
   <div class="newmenu" id="newmenu" hidden><button id="mkw">Add workout<small>Build one from the library</small></button><button id="mkm">Add movement<small>Describe it and Claude animates it</small></button>${(()=>{const q=Object.values(REQ).filter(r=>r&&r.desc&&r.status!=="built").length;return q?`<p class="mq">${q} movement${q>1?"s":""} waiting to be animated</p>`:"";})()}</div>
   <div id="look"${lookOpen?"":" hidden"}><p class="lk-h">Logo</p><div class="logos" id="logos" role="group" aria-label="Logo color">
     ${Object.keys(LOGOS).map(k=>`<button data-k="${k}" aria-pressed="${k===logo}">${logoSVG(k)}<span>${LOGOS[k].name}</span></button>`).join("")}
@@ -1704,22 +1743,24 @@ function renderList(){
   </div></div>
   ${chips(EQUIPS,filter,"f","Equipment").replace("</div>",`<button class="chip mine" aria-pressed="${mine}" id="mine">Custom</button></div>`)}
   ${chips(CATS,catF,"c","Type")}
+  ${chips(SORTS,sortF,"s","Sort")}
   <p class="count">${items.length} workout${items.length===1?"":"s"} · ${captured} with stations</p>
   <div class="list">
     ${items.map(w=>`<button class="row${w.ex?"":" dim"}" data-id="${w.id}">
       ${badge(w)}
       <div style="min-width:0"><div class="name">${esc(w.name)}${w.ver?`<span class="ver">${w.ver}</span>`:""}</div>
-      <div class="meta">${tags(w)}${w.dur?`<span>· ${w.dur}</span>`:""}</div></div>
+      <div class="meta">${tags(w)}${w.dur?`<span>· ${w.dur}</span>`:""}${ld.get(w)?`<span class="last">· Done ${ago(ld.get(w))}</span>`:""}</div></div>
       <div class="side">${w.ex?`<b>${w.ex.length}</b>stations`:"not captured"}</div>
     </button>`).join("")}
   </div>
   ${items.length||!mine?"":`<div class="empty">No workouts of your own yet. Build one from any exercise in the library.<button class="bigbtn" id="new2">New workout</button></div>`}
   ${mine?"":`<p class="note">Built from your screen recordings of the at-home tab (Oct 20 and Oct 22, 2026). Versions are lettered in the order they were recorded. Dimmed workouts were in the list but not opened, so their stations aren't known yet.</p>`}`;
   app.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
-    if(b.id==="mine")mine=!mine; else if(b.dataset.f)filter=b.dataset.f; else catF=b.dataset.c;
-    try{localStorage.setItem("hw-filter",filter);localStorage.setItem("hw-cat",catF);localStorage.setItem("hw-mine",mine?"1":"0");}catch(e){}
+    if(b.id==="mine")mine=!mine; else if(b.dataset.f)filter=b.dataset.f; else if(b.dataset.s)sortF=b.dataset.s; else catF=b.dataset.c;
+    try{localStorage.setItem("hw-filter",filter);localStorage.setItem("hw-cat",catF);localStorage.setItem("hw-sort",sortF);localStorage.setItem("hw-mine",mine?"1":"0");}catch(e){}
     renderList();});
   app.querySelectorAll(".row").forEach(b=>b.onclick=()=>{location.hash=b.dataset.id;});
+  document.getElementById("hist").onclick=()=>{calM=null;calSel=null;location.hash="history";};
   const nb=document.getElementById("new"), nm=document.getElementById("newmenu");
   nb.onclick=()=>{nm.hidden=!nm.hidden;nb.setAttribute("aria-expanded",!nm.hidden);if(!nm.hidden)document.getElementById("mkw").focus();};
   document.getElementById("mkw").onclick=()=>newW(true);document.getElementById("mkm").onclick=()=>openDescribe(null,-1,"");
@@ -1739,12 +1780,15 @@ function renderDetail(w){
   <header class="bar"><button class="iconbtn" id="back" aria-label="Back to workouts">${ICON_BACK}</button><h1>${esc(w.name)}</h1><button class="barbtn" id="edit">Edit</button></header>
   <section class="hero">${badge(w)}<div style="min-width:0"><h2>${esc(w.name)}${w.ver?` <span class="ver" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-size:15px">${w.ver}</span>`:""}</h2>
     <div class="meta">${tags(w)}${w.dur?`<span>· ${w.dur}</span>`:""}${w.ex?`<span>· ${w.ex.length} stations</span>`:""}</div>
+    ${lastDone(w)?`<div class="meta"><span class="last">Last done ${ago(lastDone(w))}</span></div>`:""}
     ${props.size?`<div class="equip">${[...props].map(k=>`<span>${EQUIP[k]}</span>`).join("")}</div>`:""}
   </div></section>
   ${w.ex&&w.ex.length?`<div class="sechead"><h3>Stations</h3><div class="acts"><button class="play" id="play">${playing?"Pause":"Play"}</button>${w.ex.some(Boolean)?`<button class="start" id="start">Start workout</button>`:""}</div></div>
   <div class="grid" id="grid">${w.ex.map((e,i)=>e?`<div class="station"><div class="tile" data-i="${i}"><canvas role="img" aria-label="${esc(e[0])} stick figure"></canvas><span class="num">${i+1}</span></div><div class="label">${esc(e[0])}${e[2]?` <small>${fmtSecs(e[2])}</small>`:""}${nmLabel(e)}</div></div>`
     :`<div class="station"><div class="tile missing"><span class="num">${i+1}</span>Not readable in the recording</div><div class="label" style="color:var(--muted)">Unknown</div></div>`).join("")}</div>
   ${w.note?`<p class="note">${w.note}</p>`:""}
+  ${w.ex.some(Boolean)?`<div class="sechead"><h3>Log past workout</h3></div><p class="meta" style="margin:0">Forgot to track it? Pick the day you did it (logged at about 30 min).</p>
+  <div class="logp"><input class="inp" type="date" id="lgdate" max="${today()}" value="${today()}" aria-label="Date you did this workout"><button class="start" id="lgok">Log it</button></div><p class="meta" id="lgmsg" aria-live="polite"></p>`:""}
   <p class="note">Stick figures are simplified 3D views of each move, so use them as a reminder, not a form guide.</p>`
   :w.ex?`<div class="empty">No stations yet. Tap Edit to add some.</div>`
   :`<div class="empty">This workout was in the list but wasn't opened in the recording, so its stations weren't captured. Record yourself opening it and scrolling to the bottom, and it can be added here, or tap Edit to add stations yourself.</div>`}`;
@@ -1753,6 +1797,8 @@ function renderDetail(w){
   if(!w.ex||!w.ex.length) {window.scrollTo(0,0);return;}
   document.getElementById("play").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play";if(playing)loop();};
   const st=document.getElementById("start");if(st)st.onclick=()=>{navd=true;location.hash=w.id+"/start";};
+  const lg=document.getElementById("lgok");if(lg)lg.onclick=()=>{const d=document.getElementById("lgdate").value;if(!d)return;
+    logWorkout(w,fit30(w),d);calSel=d;calM=d.slice(0,7);document.getElementById("lgmsg").innerHTML=`<span class="last">Logged for ${longDate(d)}.</span> <a href="#history" style="color:var(--fg)">See history</a>`;};
   const tiles=[...app.querySelectorAll(".tile[data-i]")];
   figures=tiles.map((t,k)=>{const i=+t.dataset.i;const f=buildFigure(t.querySelector("canvas"),w.ex[i]);f.offset=k*0.37;f.el=t;drawFigure(f,f.mv.d*0.5+f.offset);return f;});
   io=new IntersectionObserver(ents=>ents.forEach(en=>{const f=figures.find(x=>x.el===en.target);if(!f)return;en.isIntersecting?visible.add(f):visible.delete(f);}),{rootMargin:"80px"});
@@ -1823,8 +1869,15 @@ async function wakeOn(){try{if(navigator.wakeLock&&!wl&&document.visibilityState
 function wakeOff(){try{if(wl)wl.release();}catch(e){}wl=null;}
 document.addEventListener("visibilitychange",()=>{if(!run||run.done||document.visibilityState!=="visible")return;wakeOn();try{if(actx&&actx.state!=="running")actx.resume();}catch(e){}runTick();sched();});
 
+// pick work / rest / rounds that make the workout about 30 minutes (F45-style splits first); you can still change them
+const FIT=[[40,20],[45,15],[35,25],[50,10],[30,15],[45,30],[60,20],[30,30],[60,30],[20,10],[90,30],[120,30]];
+function fit30(w){const st=stationsOf(w);let best=null;
+  FIT.forEach(([work,rest],k)=>{for(let sets=1;sets<=3;sets++)for(let rounds=1;rounds<=4;rounds++){
+    const o={work,rest,sets,srest:sets>1?15:0,rounds}, t=planSecs(makePlan(st,o)), sc=Math.abs(t-1800)+k*20+(sets-1)*25+(rounds-1)*15;
+    if(!best||sc<best.sc)best={o,sc};}});
+  return best?{...best.o,srest:best.o.sets>1?15:tset.srest}:tset;}
 function renderSetup(w){
-  stopAnim();
+  stopAnim();tset=fit30(w);
   const list=w.ex.filter(Boolean), skip=w.ex.length-list.length, own=list.filter(e=>e[2]).length;
   app.innerHTML=`
   <header class="bar"><button class="iconbtn" id="back" aria-label="Back to ${esc(w.name)}">${ICON_BACK}</button><h1>Start workout</h1><span></span></header>
@@ -1834,7 +1887,7 @@ function renderSetup(w){
     <div class="field" id="f-${k}"><div class="lbl" id="l-${k}">${l}<small>${h}</small></div>
     <div class="step" role="group" aria-labelledby="l-${k}"><button data-k="${k}" data-d="-1" aria-label="Less ${l.toLowerCase()}">−</button><output id="v-${k}" aria-live="polite"></output><button data-k="${k}" data-d="1" aria-label="More ${l.toLowerCase()}">+</button></div></div>`).join("")}
   </div>
-  <div class="total"><span>Total time</span><b id="ttotal"></b></div>
+  <div class="total"><span>Total time <small style="display:block;font-size:12px">Set for about 30 min</small></span><b id="ttotal"></b></div>
   <button class="bigbtn" id="go">Start</button>`;
   const upd=()=>{
     for(const k in TDEF){document.getElementById("v-"+k).textContent=k==="rounds"||k==="sets"?tset[k]:fmtSecs(tset[k]);
@@ -1847,7 +1900,7 @@ function renderSetup(w){
     try{localStorage.setItem("hw-timer",JSON.stringify(tset));}catch(e){}});
   document.getElementById("back").onclick=()=>{navd?history.back():location.replace("#"+w.id);};
   document.getElementById("go").onclick=()=>{audioOn();try{localStorage.setItem("hw-timer",JSON.stringify(tset));}catch(e){}
-    pending={w,plan:makePlan(stationsOf(w),tset)};location.replace("#"+w.id+"/run");};
+    pending={w,plan:makePlan(stationsOf(w),tset),o:{...tset}};location.replace("#"+w.id+"/run");};
   upd();window.scrollTo(0,0);
 }
 
@@ -1855,9 +1908,10 @@ function stepLeft(){return run.plan[run.i].secs-((run.paused||tnow())-run.t0)/10
 function renderRun(w){
   stopAnim();
   if(!pending||pending.w!==w||!pending.plan.length){location.replace("#"+w.id+"/start");return;}  // reload or forward: go via setup
-  run={w,plan:pending.plan,i:0,t0:tnow(),began:tnow(),paused:0,done:false,q:[],fig:null,c:-1,iv:0};pending=null;
+  run={w,plan:pending.plan,o:pending.o,i:0,t0:tnow(),began:tnow(),paused:0,done:false,q:[],fig:null,c:-1,iv:0};pending=null;
   app.innerHTML=`<div class="run" id="run"><div class="run-in" id="runin">
-    <div class="run-top"><button class="endbtn" id="end">End</button><span id="rround"></span><span class="r" id="rpos"></span></div>
+    <div class="run-top"><button class="endbtn" id="end">End</button><span></span><span></span></div>
+    <div class="where" id="rwhere"></div>
     <div class="phase" id="rphase"></div>
     <div class="stage" id="rstage"></div>
     <div class="rname" id="rname"></div>
@@ -1880,12 +1934,17 @@ function stopRun(){if(!run)return;clearInterval(run.iv);unsched();wakeOff();medi
 const PH={work:"Work",rest:"Rest",ready:"Get ready"};
 // "Round 2 / 2" counts rounds at this station; the circuit round is added when there is more than one
 const roundText=x=>!x||!x.rounds?"":x.sets>1?`Round ${x.set} / ${x.sets}`+(x.rounds>1?` · Circuit ${x.round}/${x.rounds}`:""):`Round ${x.round} / ${x.rounds}`;
+// big "where am I" boxes: circuit round, station, and the round at this station when there are several
+const whereHTML=x=>!x||!x.of?"":[["Round",x.round,x.rounds],["Station",x.n,x.of]].concat(x.sets>1?[["Set",x.set,x.sets]]:[]).map(([l,a,b])=>`<div><small>${l}</small><b>${a}/${b}</b></div>`).join("");
+// full-screen run colors per logo theme: [background, text] for work and for rest / get ready
+const RUNC={sunrise:{w:["#F2603F","#1b1d2e"],r:["#3FB97A","#0f2419"]},mint:{w:["#C8F169","#0D2B2A"],r:["#7FD9E8","#0D2B2A"]},berry:{w:["#FF6A95","#2B1736"],r:["#B8A6FF","#2B1736"]},
+  light:{w:["#FFFFFF","#14162A"],r:["#4CC38A","#14162A"]},dark:{w:["#3A3F6B","#FFFFFF"],r:["#1F6B4A","#FFFFFF"]}};
 function showStep(){
   const s=run.plan[run.i], nx=s.kind==="work"?s:run.plan.slice(run.i+1).find(x=>x.kind==="work"), el=id=>document.getElementById(id);
   run.el.run.classList.toggle("rest",s.kind!=="work");
   el("rphase").textContent=PH[s.kind]+(run.paused?" · Paused":"");
-  el("rround").textContent=roundText(nx);
-  el("rpos").textContent=nx&&nx.of?`${nx.n} / ${nx.of}`:"";
+  el("rwhere").innerHTML=whereHTML(nx);
+  const rc=(RUNC[logo]||RUNC.sunrise)[s.kind==="work"?"w":"r"];run.el.run.classList.add("tint");run.el.run.style.setProperty("--rbg",rc[0]);run.el.run.style.setProperty("--rfg",rc[1]);
   el("rname").innerHTML=nx?`${s.kind==="work"?"":`<small>${s.kind==="ready"?"First up":"Next up"}</small>`}${esc(nx.ex[0])}`:"";
   el("rstage").innerHTML=nx?`<div class="tile"><canvas role="img" aria-label="${esc(nx.ex[0])} stick figure"></canvas><span class="num">${s.kind==="work"?nx.n||"":"Next up"}</span></div>`:"";
   run.fig=null;figures=[];run.c=-1;paint();  // fill the clock first so the canvas is sized against the final layout
@@ -1928,13 +1987,16 @@ function finish(manual){
   if(manual){unsched();if(actx)run.q.push(...doneTone(actx.currentTime+.02));}
   wakeOff();setTimeout(()=>{if(!run||run.done)mediaOff();},2500);
   const w=run.w, works=run.plan.filter(s=>s.kind==="work"), rounds=works.length?works[works.length-1].rounds||1:0;  // Sets = every work interval
-  run.el.run.classList.remove("rest","paused");
+  run.el.run.classList.remove("rest","paused","tint");
   document.getElementById("runin").innerHTML=`
     <div class="run-top"><span></span><span></span><span></span></div>
     <div class="done"><h2>Done</h2><p>${esc(w.name)}${w.ver?" · "+esc(w.ver):""}</p>
       <div class="stats"><div><b>${works.length}</b>Sets</div><div><b>${rounds}</b>${rounds===1?"Round":"Rounds"}</div><div><b>${mmss((tnow()-run.began)/1000)}</b>Time</div></div>
-      <button class="bigbtn" id="exit">Back to stations</button><button class="bigbtn ghost" id="again">Go again</button></div>`;
+      <button class="bigbtn trk" id="track" aria-pressed="false">Track workout?</button><button class="bigbtn ghost" id="exit">Back to stations</button><button class="bigbtn ghost" id="again">Go again</button></div>`;
   document.getElementById("exit").onclick=leaveRun;
+  const secs=Math.round((tnow()-run.began)/1000), o=run.o||tset, tb=document.getElementById("track");let lid=null;
+  tb.onclick=()=>{if(lid){unlog(lid);lid=null;}else lid=logWorkout(w,o,today(),secs);
+    tb.classList.toggle("on",!!lid);tb.setAttribute("aria-pressed",!!lid);tb.textContent=lid?"Tracked ✓  ·  tap to undo":"Track workout?";};
   document.getElementById("again").onclick=()=>location.replace("#"+w.id+"/start");
 }
 /* ---------------- custom workouts & edits ---------------- */
@@ -1949,8 +2011,8 @@ const ICON_DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const ICON_SWAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>';
 const ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg>';
 const ICON_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-let store={edits:{},custom:[]}, enav=false, dbRef=null, dbBusy=false, dbAgain=false;
-const normStore=s=>s&&typeof s==="object"?{edits:s.edits&&typeof s.edits==="object"?s.edits:{},custom:Array.isArray(s.custom)?s.custom:[]}:{edits:{},custom:[]};
+let store={edits:{},custom:[],log:[]}, enav=false, dbRef=null, dbBusy=false, dbAgain=false;
+const normStore=s=>s&&typeof s==="object"?{...s,edits:s.edits&&typeof s.edits==="object"?s.edits:{},custom:Array.isArray(s.custom)?s.custom:[],log:Array.isArray(s.log)?s.log:[]}:{edits:{},custom:[],log:[]};
 try{store=normStore(JSON.parse(localStorage.getItem("hw-custom")||"null"));}catch(e){}
 const keepLocal=()=>{try{localStorage.setItem("hw-custom",JSON.stringify(store));}catch(e){}};  // storage blocked: the app copy still works
 const persist=()=>{keepLocal();pushDb();};
@@ -2172,12 +2234,77 @@ function openDescribe(w,i,name){
   pk.querySelector(r.desc||!name?"#dsname":"#dsdesc").focus();
 }
 
+/* ---------------- workout log ---------------- */
+// store.log: [{id, wid, name, ver, type, cat, date:"YYYY-MM-DD", at, secs, o:{work,rest,sets,srest,rounds}, st:[[name,move,secs?]...]}]
+// A snapshot of what was done, so later edits to the workout don't change the history.
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>ymd(new Date());
+const pdate=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
+const CATC={Resistance:"#FF7A59",Cardio:"#4CC9F0",Hybrid:"#C792EA"};
+const dotOf=e=>`<i class="dot${e.type==="Bodyweight"?" bw":""}" style="--c:${CATC[e.cat]||"#9aa0bd"}"></i>`;
+const logs=()=>store.log||(store.log=[]);
+function logWorkout(w,o,date,secs){
+  const st=(w.ex||[]).filter(Boolean).map(e=>e.slice(0,3)), e={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),wid:w.id,name:w.name,ver:w.ver||"",type:w.type,cat:w.cat||"",date,at:Date.now(),
+    o:{work:o.work,rest:o.rest,sets:o.sets,srest:o.srest,rounds:o.rounds},st};
+  e.secs=secs||planSecs(makePlan(stationsOf(w),o));
+  logs().push(e);persist();return e.id;}
+function unlog(id){store.log=logs().filter(e=>e.id!==id);persist();}
+const lastDone=w=>{let d="";logs().forEach(e=>{if(e.wid===w.id&&e.date>d)d=e.date;});return d;};
+function ago(d){if(!d)return "";const n=Math.round((pdate(today())-pdate(d))/864e5);
+  return n<=0?"today":n===1?"yesterday":n<7?n+" days ago":n<60?Math.round(n/7)+" wk ago":pdate(d).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});}
+const longDate=d=>pdate(d).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+const ICON_CAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
+let calM=null, calSel=null;
+function renderHistory(){
+  stopAnim();
+  const t=today();if(!calM)calM=t.slice(0,7);if(!calSel)calSel=t;
+  const [y,m]=calM.split("-").map(Number), first=new Date(y,m-1,1), days=new Date(y,m,0).getDate(), lead=first.getDay();
+  const by={};logs().forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
+  const monthN=logs().filter(e=>e.date.startsWith(calM)).length;
+  let cells="";for(let i=0;i<lead;i++)cells+=`<button class="out" tabindex="-1" aria-hidden="true"></button>`;
+  for(let d=1;d<=days;d++){const k=calM+"-"+String(d).padStart(2,"0"),es=by[k]||[];
+    cells+=`<button data-d="${k}" aria-pressed="${k===calSel}" class="${k===t?"today":""}" aria-label="${longDate(k)}${es.length?`, ${es.length} workout${es.length>1?"s":""}`:""}">${d}<span class="dots">${es.slice(0,3).map(dotOf).join("")}</span></button>`;}
+  const sel=(by[calSel]||[]).slice().sort((a,b)=>a.at-b.at);
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" id="back" aria-label="Back to workouts">${ICON_BACK}</button><h1>History</h1><span></span></header>
+  <div class="cal-h"><button class="iconbtn" id="pm" aria-label="Previous month">${ICON_BACK}</button><h3>${first.toLocaleDateString(undefined,{month:"long",year:"numeric"})}</h3><button class="iconbtn" id="nm" aria-label="Next month" style="transform:scaleX(-1)">${ICON_BACK}</button></div>
+  <div class="cal">${["S","M","T","W","T","F","S"].map(d=>`<span class="dw">${d}</span>`).join("")}${cells}</div>
+  <div class="legend">${Object.keys(CATC).map(c=>`<span><i class="dot" style="--c:${CATC[c]}"></i>${c}</span>`).join("")}<span><i class="dot" style="--c:var(--muted)"></i>Weighted</span><span><i class="dot bw" style="--c:var(--muted)"></i>Bodyweight</span></div>
+  <p class="count">${monthN} workout${monthN===1?"":"s"} this month · ${logs().length} total</p>
+  <div class="sechead"><h3>${longDate(calSel)}</h3></div>
+  ${sel.length?sel.map(e=>`<button class="lgrow" data-l="${e.id}">${dotOf(e)}<span><b>${esc(e.name)}</b>${e.ver?` <span class="ver">${esc(e.ver)}</span>`:""}<div class="meta"><span>${e.cat||""}</span><span>${e.type}</span><span>· ${mmss(e.secs)}</span></div></span><span class="side">${e.st.length}<br>stations</span></button>`).join("")
+    :`<div class="empty">No workouts logged this day. Open a workout and tap "Log past workout" to add one.</div>`}`;
+  const $=id=>document.getElementById(id);
+  $("back").onclick=()=>{history.length>1?history.back():location.replace("#");};
+  const mv=k=>{const d=new Date(y,m-1+k,1);calM=ymd(d).slice(0,7);renderHistory();};
+  $("pm").onclick=()=>mv(-1);$("nm").onclick=()=>mv(1);
+  app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{calSel=b.dataset.d;renderHistory();});
+  app.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{location.hash="history/"+b.dataset.l;});
+}
+function renderLogEntry(e){
+  stopAnim();
+  const o=e.o||{}, plan=makePlan(e.st.map(x=>({ex:[x[0],x[1]],secs:x[2]})),o), works=plan.filter(s=>s.kind==="work").length;
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" id="back" aria-label="Back to history">${ICON_BACK}</button><h1>${esc(e.name)}</h1><span></span></header>
+  <section class="hero" style="grid-template-columns:1fr"><div><h2>${esc(e.name)}${e.ver?` <span class="ver" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-size:15px">${esc(e.ver)}</span>`:""}</h2>
+    <div class="meta">${dotOf(e)}<span>${e.cat||""}</span><span>${e.type}</span><span>· ${longDate(e.date)}</span></div></div></section>
+  <div class="stats"><div><b>${o.rounds||1}</b>${(o.rounds||1)===1?"Round":"Rounds"}</div><div><b>${e.st.length}</b>Stations</div><div><b>${mmss(e.secs)}</b>Time</div></div>
+  <p class="meta" style="margin:4px 0 0">Work ${fmtSecs(o.work)} · Rest ${fmtSecs(o.rest)}${o.sets>1?` · ${o.sets} rounds per station, ${fmtSecs(o.srest)} between`:""} · ${works} sets</p>
+  <div class="sechead"><h3>Stations</h3></div>
+  <ol class="lgst">${e.st.map((x,i)=>`<li><span>${i+1}</span><span>${esc(x[0])}</span><span>${fmtSecs(x[2]||o.work)}</span></li>`).join("")}</ol>
+  <button class="bigbtn danger" id="ldel">Delete from history</button>`;
+  document.getElementById("back").onclick=()=>{history.length>1?history.back():location.replace("#history");};
+  document.getElementById("ldel").onclick=ev=>{if(!armed(ev.currentTarget,"Tap again to delete"))return;unlog(e.id);calSel=e.date;history.length>1?history.back():location.replace("#history");};
+  window.scrollTo(0,0);
+}
+
 applyStore();
 // a custom workout left with no stations is dropped once its editor closes
 function prune(keep){W.filter(w=>w.custom&&!w.ex.length&&w.id!==keep).forEach(w=>{W.splice(W.indexOf(w),1);store.custom=store.custom.filter(x=>x.id!==w.id);persist();});}
 function route(){
   const [id,sub]=location.hash.replace("#","").split("/");
   prune(sub==="edit"?id:null);
+  if(id==="history"){const e=sub&&logs().find(x=>x.id===sub);return e?renderLogEntry(e):renderHistory();}
   const w=W.find(x=>x.id===id);
   if(w&&sub==="edit") renderEditor(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="start") renderSetup(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="run") renderRun(w); else if(w) renderDetail(w); else renderList();
 }
