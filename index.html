@@ -136,6 +136,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tag.cus{background:#6b4fc8}
 .tag.add{background:#1f7a9c}
 .nm{display:block;color:var(--accent);font:600 11px/1.3 var(--body);letter-spacing:.02em}
+.label small.sw,.sw{display:block;color:var(--muted);font:500 11px/1.3 var(--body);white-space:normal;overflow-wrap:anywhere}
+.sw b{color:#7fd9e8;font-weight:600}
+.tag.adp{background:none;color:#7fd9e8;box-shadow:inset 0 0 0 1px #7fd9e8}
+.gear{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:8px 0 12px;border-bottom:1px solid var(--line)}
+.gear label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px;cursor:pointer}
+.gear input{width:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
+.gear p{grid-column:1/-1;margin:4px 0 0;color:var(--muted);font-size:12px}
 .newmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .newmenu[hidden]{display:none}
 .newmenu .mq{grid-column:1/-1;margin:0;color:var(--muted);font-size:13px}
@@ -1654,7 +1661,7 @@ try{const f=localStorage.getItem("hw-filter"),c=localStorage.getItem("hw-cat");i
 const ICON_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const badge=(w,size)=>{const [bg,fg,m]=BADGE[w.bn]||autoBadge(w.name);return `<div class="badge" style="background:${bg};color:${fg}" aria-hidden="true">${esc(m)}</div>`;};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const tags=w=>`${w.cat?`<span class="tag${w.cat==="Recovery"?" rec":""}">${w.cat}</span>`:""}<span>${w.type}</span>`+(w.custom?`<span class="tag cus">Custom</span>`:"")+(w.edited?`<span class="tag ed">Edited</span>`:"");
+const tags=w=>`${w.cat?`<span class="tag${w.cat==="Recovery"?" rec":""}">${w.cat}</span>`:""}<span>${w.type}</span>`+(w.custom?`<span class="tag cus">Custom</span>`:"")+(w.edited?`<span class="tag ed">Edited</span>`:"")+(gearW(w).swaps?`<span class="tag adp">Adapted</span>`:"");
 const ICON_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
 /* ---------------- logo ---------------- */
@@ -1695,13 +1702,13 @@ function renderList(){
   const chips=(list,cur,k,label)=>`<div class="filters" role="group" aria-label="${label}"><span class="flabel">${label}</span>
     ${list.map(f=>`<button class="chip" aria-pressed="${f===cur}" data-${k}="${f}">${f}</button>`).join("")}</div>`;
   app.innerHTML=`
-  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Logo color and figure outfit" aria-expanded="${lookOpen}">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add" aria-expanded="false" aria-controls="newmenu">${ICON_PLUS}</button></header>
+  <header class="bar"><button class="iconbtn logo" id="logo" aria-label="Logo, figure and my equipment" aria-expanded="${lookOpen}">${logoSVG(logo)}</button><h1>Workouts</h1><button class="iconbtn" id="new" aria-label="Add" aria-expanded="false" aria-controls="newmenu">${ICON_PLUS}</button></header>
   <div class="newmenu" id="newmenu" hidden><button id="mkw">Add workout<small>Build one from the library</small></button><button id="mkm">Add movement<small>Describe it and Claude animates it</small></button>${(()=>{const q=Object.values(REQ).filter(r=>r&&r.desc&&r.status!=="built").length;return q?`<p class="mq">${q} movement${q>1?"s":""} waiting to be animated</p>`:"";})()}</div>
   <div id="look"${lookOpen?"":" hidden"}><p class="lk-h">Logo</p><div class="logos" id="logos" role="group" aria-label="Logo color">
     ${Object.keys(LOGOS).map(k=>`<button data-k="${k}" aria-pressed="${k===logo}">${logoSVG(k)}<span>${LOGOS[k].name}</span></button>`).join("")}
   </div><p class="lk-h">Figure</p><div class="logos outfits" id="outfits" role="group" aria-label="Figure outfit">
     ${Object.keys(OUTFITS).filter(k=>OUTFITS[k].pick).map(k=>`<button data-o="${k}" aria-pressed="${k===outfit}"><canvas aria-hidden="true"></canvas><span>${OUTFITS[k].name}</span></button>`).join("")}
-  </div></div>
+  </div>${gearPanel()}</div>
   ${chips(EQUIPS,filter,"f","Equipment").replace("</div>",`<button class="chip mine" aria-pressed="${mine}" id="mine">Custom</button></div>`)}
   ${chips(CATS,catF,"c","Type")}
   <p class="count">${items.length} workout${items.length===1?"":"s"} · ${captured} with stations</p>
@@ -1726,6 +1733,7 @@ function renderList(){
   const n2=document.getElementById("new2");if(n2)n2.onclick=()=>newW(true);
   const lb=document.getElementById("logo"), lk=document.getElementById("look");
   lb.onclick=()=>{lookOpen=lk.hidden;lk.hidden=!lookOpen;lb.setAttribute("aria-expanded",lookOpen);};
+  gearBind(lk);
   lk.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{logo=b.dataset.k;try{localStorage.setItem("hw-logo",logo);}catch(e){}setIcon();renderList();});
   lk.querySelectorAll("[data-o]").forEach(b=>{b.onclick=()=>{outfit=b.dataset.o;try{localStorage.setItem("hw-outfit",outfit);}catch(e){}renderList();};
     const c=b.querySelector("canvas");c.width=c.height=112;const f=buildFigure(c,["Outfit",M.highknee?"highknee":"calf"]);f.outfit=b.dataset.o;f.thumb=true;drawFigure(f,f.mv.d*.6);});
@@ -1785,7 +1793,7 @@ function makePlan(stations,o){
   if(plan.length) plan.unshift({kind:"ready",secs:READY});  // get ready, with the first station shown
   return plan;
 }
-const stationsOf=w=>(w.ex||[]).map(e=>e&&{ex:[e[0],e[1]],secs:e[2]});
+const stationsOf=w=>(gearW(w).ex||[]).map(e=>e&&{ex:[e[0],e[1]],secs:e[2]});
 const planSecs=p=>p.reduce((a,s)=>a+(s.kind==="ready"?0:s.secs),0);  // the get-ready countdown is not workout time
 const mmss=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0");};
 const fmtSecs=t=>t<60?t+"s":mmss(t);
@@ -1950,7 +1958,7 @@ const ICON_SWAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const ICON_DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/></svg>';
 const ICON_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 let store={edits:{},custom:[]}, enav=false, dbRef=null, dbBusy=false, dbAgain=false;
-const normStore=s=>s&&typeof s==="object"?{edits:s.edits&&typeof s.edits==="object"?s.edits:{},custom:Array.isArray(s.custom)?s.custom:[]}:{edits:{},custom:[]};
+const normStore=s=>s&&typeof s==="object"?{edits:s.edits&&typeof s.edits==="object"?s.edits:{},custom:Array.isArray(s.custom)?s.custom:[],...(Array.isArray(s.gear)?{gear:s.gear}:{})}:{edits:{},custom:[]};  // gear = unticked equipment ids
 try{store=normStore(JSON.parse(localStorage.getItem("hw-custom")||"null"));}catch(e){}
 const keepLocal=()=>{try{localStorage.setItem("hw-custom",JSON.stringify(store));}catch(e){}};  // storage blocked: the app copy still works
 const persist=()=>{keepLocal();pushDb();};
@@ -1973,10 +1981,10 @@ async function pushDb(){  // one write at a time; edits made meanwhile go out in
     let next=remote||{edits:{},custom:[]};
     if(first){first=false;  // merge: the app copy wins where both have the same workout
       const ids=new Set(next.custom.map(c=>c&&c.id));
-      next={edits:{...store.edits,...next.edits},custom:[...next.custom,...store.custom.filter(c=>c&&!ids.has(c.id))]};
+      next={edits:{...store.edits,...next.edits},custom:[...next.custom,...store.custom.filter(c=>c&&!ids.has(c.id))],...(next.gear||store.gear?{gear:next.gear||store.gear}:{})};
       if(JSON.stringify(next)!==JSON.stringify(remote))setTimeout(pushDb);}
     if(JSON.stringify(next)===JSON.stringify(store))return;
-    store=next;keepLocal();applyStore();
+    store=next;keepLocal();gearSync();applyStore();
     if(!/\/(edit|run|start)$/.test(location.hash))route();  // don't pull the screen out from under an edit or a run
   },()=>{});
 })();
@@ -2145,7 +2153,7 @@ let REQ={}, movesCol=null;
 const slug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,120)||"move";
 const reqOf=n=>REQ[slug(n)];
 const builtMove=n=>{const r=reqOf(n);return r&&r.status==="built"&&M[r.move]?r.move:null;};
-const nmLabel=e=>!e||e[1]!==NEWMV||builtMove(e[0])?"":`<small class="nm">${(reqOf(e[0])||{}).desc?"Animation queued":"New move needed"}</small>`;
+const nmLabel=e=>swLabel(e)+(!e||e[1]!==NEWMV||builtMove(e[0])?"":`<small class="nm">${(reqOf(e[0])||{}).desc?"Animation queued":"New move needed"}</small>`);
 async function requestMove(name,desc){
   const id=slug(name),r={name,desc,status:"queued",move:"",at:Date.now()};REQ[id]=r;
   try{if(movesCol)await movesCol.doc(id).set(r);}catch(e){}
@@ -2172,13 +2180,147 @@ function openDescribe(w,i,name){
   pk.querySelector(r.desc||!name?"#dsname":"#dsdesc").focus();
 }
 
+/* ---------------- my equipment ---------------- */
+// GEAR is the equipment table: id (the key propOf/sceneOf/machine scenes use), label, word (put into a station name that switches
+// to this gear), words (finds this gear's word in a name), strip (gear that can simply be dropped from the name: the move works
+// without it, except the moves in keep), as (the station that stands in when a machine/rope is the substitute) and sub, the
+// ordered substitutes. To add equipment, add a row here (and teach propOf/sceneOf to spot it). Unticked ids are saved in
+// localStorage "hw-gear" and store.gear; anything not unticked (including gear added later) counts as owned.
+const GEAR=[
+  {id:"db",label:"Dumbbells / YBell",word:"Dumbbell",words:/\b(dumbbells?|ybell|db)\b/i,sub:["kb","band"]},
+  {id:"kb",label:"Kettlebell",word:"Kettlebell",words:/\b(kettlebells?|kb)\b/i,sub:["db","band"]},
+  {id:"bar",label:"Barbell / Revo bar",word:"Barbell",words:/\b(barbell|revo)\b/i,sub:["db","kb","band"]},
+  {id:"ball",label:"Deadball / med ball",word:"Medicine Ball",words:/\b(deadball|medicine ball|medball)\b/i,sub:["db","kb"]},
+  {id:"band",label:"Power band",word:"Power Band",words:/\bpower band\b/i,sub:["db","kb"]},
+  {id:"mini",label:"Activation band",strip:/\bactivation bands?\s*/i,sub:[]},
+  {id:"strap",label:"Suspension trainer",word:"Suspension Trainer",words:/\bsuspension trainer\b/i,sub:["band","db","kb"]},
+  {id:"box",label:"Box / bench / step",sub:[]},
+  {id:"bike",label:"Bike erg",as:["Bike Erg Seated","bike"],sub:["rope","rower","ski"]},
+  {id:"rower",label:"Row erg",as:["Row Erg","row"],sub:["ski","bike"]},
+  {id:"ski",label:"Ski erg",as:["Ski Erg Regular","ski"],sub:["rower","bike"]},
+  {id:"rope",label:"Jump rope",as:["Skipping","skip"],sub:[]},
+  {id:"ladder",label:"Agility ladder",strip:/\b(agility )?ladders?\s*/i,keep:["ladderburpee","ladderjump","handwalk"],sub:[]},
+  {id:"cones",label:"Cones",strip:/\bcones?\s*/i,sub:[]},
+  {id:"slides",label:"Slides",strip:/\bslides\s*/i,keep:["slidejack","slidetuck"],sub:[]}
+];
+const GEARBY=Object.fromEntries(GEAR.map(g=>[g.id,g]));
+GEAR.forEach(g=>{if(!EQUIP[g.id])EQUIP[g.id]=g.label;});EQUIP.dipbox=EQUIP.stepbox=GEARBY.box.label;
+// bodyweight (or other-gear) stand-ins by movement pattern, used when no owned gear can do the same move: first owned one wins
+const GSWAP={};[
+  ["frontsquat goblet suitcasesquat squatpulseGob cleansquatalt trophy",[["Dumbbell Squat","goblet"],["Kettlebell Goblet Squat","goblet"],["Prisoner Squat","prisoner"]]],
+  ["squatpulse squatshuffle stepsquat",[["Squat Pulse","squatpulse"]]],
+  ["sumo sumodl sumocurl sumoupright",[["Dumbbell Sumo Squat","sumo"],["Kettlebell Speed Sumo Squats","sumo"],["Sumo Squat","sumo"]]],
+  ["thruster thrusterSingle thrusterOne thrusterOneKnee squatthrow squatfwdpress",[["Dumbbell Squat Press","thruster"],["Single Kettlebell Thruster","thrusterSingle"],["Power Band Squat Forward Press","squatfwdpress"],["Jump Squat","jump"]]],
+  ["jump",[["Jump Squat","jump"]]],
+  ["swing skier skiersh clean cleandouble snatch snatch2 snatchalt hangcleanpress cleanpress1 cleanpressalt rowhighpull pushsdhp",
+    [["Dumbbell Skier Swings","skiersh"],["Kettlebell Swing","swing"],["Jump Squat","jump"]]],
+  ["rdl sldl sldlalt goodmorning",[["Dumbbell Romanian Deadlift","rdl"],["Kettlebell Romanian Deadlift","rdl"],["Power Band Standing Romanian Deadlift","rdl"],["Alternate Single Leg Romanian Deadlift","sldlalt"]]],
+  ["lunge lungepass lungefly lungechop cleanlunge",[["Dumbbell Walking Lunge","lunge"],["Walking Lunge","lunge"]]],
+  ["rlunge rlungerack rlungerack1 rcleanlunge rcleanlunge1 rlungeOH stepup",[["Dumbbell Alternate Reverse Lunge","rlunge"],["Kettlebell Alternate Reverse Lunge","rlunge"],["Alternating Reverse Lunge","rlunge"]]],
+  ["lunge1 lungerack lungerack1",[["Dumbbell Racked Forward Lunge","lungerack1"],["Forward Lunges","lunge1"]]],
+  ["pendulum",[["Pendulum Lunge","pendulum"]]],
+  ["lungehold lungecalfhold",[["Dumbbell Static Lunge Hold + Calf Raise 5x5","lungecalfhold"],["Static Lunge Hold + Calf Raise 5x5","lungecalfhold"]]],
+  ["sidelunge1 sidelungerow sidepunch",[["Dumbbell Lateral Lunge","sidelunge1"],["Lateral Lunge Pause","sidelunge1"]]],
+  ["plyolunge",[["Plyo Lunge","plyolunge"]]],
+  ["press pressalt pushpress pushpressSingle pushpressAlt pushpress2h seatpress seatpress2 kneelpress jackpress curlpress curlpress1 frontraise lateralraise",
+    [["Dumbbell Shoulder Press","press"],["Kettlebell Shoulder Press","press"],["Power Band Shoulder Press","press"],["Push Up Pike","pike"]]],
+  ["floorpress chestpress lyingfly trxfly",[["Dumbbell Floor Press","floorpress"],["Kettlebell Single Chest Press","floorpress"],["Power Band Chest Press","chestpress"],["Push Up","pushup"]]],
+  ["pushup",[["Push Up","pushup"]]],
+  ["tricep tricepkneel kickback skullcrusher dips",[["Dumbbell Tricep Extension","tricep"],["Power Band Standing Tricep Kick Back","kickback"],["Push Up Tricep","pushup"]]],
+  ["skulllegraise",[["Leg Raises","legraise"]]],
+  ["bentrow rowsingle rowalt rowalt1 seatedrow seatedrowalt latpulldown bearrow",[["Dumbbell Alternate Row","rowalt"],["Kettlebell Suitcase Row","rowsingle"],["Power Band Seated Wide Grip Row","seatedrow"],["Lying Superman","superman"]]],
+  ["curl curl1 curlalt curlfast curlhammer",[["Dumbbell Bicep Curl","curl"],["Kettlebell Single Bicep Curl","curl1"],["Power Band Standing Bicep Curl","curl"],["Bent Over T to Y","reardeltTY"]]],
+  ["upright uprightfast reardelt",[["Dumbbell Reverse Fly","reardelt"],["Power Band Upright Row","upright"],["Bent Over T to Y","reardeltTY"]]],
+  ["pushuprow renegadejump plankpick shouldertap toetap",[["High Plank + Shoulder Touch","shouldertap"]]],
+  ["twist",[["Russian Twist","twist"]]],
+  ["situp situpstraight crunchbfly",[["Sit Up","situp"]]],
+  ["crunch",[["Straight Arm Crunch","crunch"]]],
+  ["flutter flutterkb",[["Flutter Kick","flutter"]]],
+  ["sidebend",[["Standing Side Cross Crunch","sidebend"]]],
+  ["hipthrust",[["Hip Thruster","hipthrust"]]],
+  ["march marchSuit marchRack2 marchOH carry",[["Dumbbell Suitcase March","marchSuit"],["Kettlebell Farmers Carry","carry"],["A Steps","asteps"]]],
+  ["devil manmaker rowburpee burpee ladderburpee",[["Burpee","burpee"]]],
+  ["slam overshoulder",[["Half Burpee","halfburpee"]]],
+  ["duckweave punch",[["Explosive Duck and Weave","duckweave"]]],
+  ["shufflepress shufsquat latrun shuttlelunge",[["Lateral Run","latrun"]]],
+  ["mcpush",[["10 x Mountain Climbers + 2 x Push Ups","mcpush"]]],
+  ["bike highknee",[["High Knees on the Spot","highknee"]]],
+  ["row",[["Burpee","burpee"]]],
+  ["ski",[["Mountain Climber Diagonal Speed","mcfast"]]],
+  ["skip ladderjump",[["Pogo Hops","pogo"]]],
+  ["handwalk",[["Inchworm Warm Up","inchworm"]]],
+  ["slidejack",[["Plank Hops","plankjack"]]],
+  ["slidetuck pushtuck",[["Push Up Knee Tuck","pushtuck"]]],
+  ["bearcrawl",[["Bear Crawls Back and Forward","bearcrawl"]]],
+  ["mc",[["Mountain Climber Diagonal","mc"]]],
+  ["fastfeet lathop lathop1",[["Fast Feet Close to Wide","fastfeet"]]]
+].forEach(([ms,alts])=>ms.split(" ").forEach(m=>{GSWAP[m]=alts;}));
+// equipment a station needs: its prop, its scene (box scenes count as "box") and machine scenes
+const gearsOf=(name,move)=>{const g=[],p=propOf(name,move),s=sceneOf(name,move);if(p)g.push(p.k);if(s)g.push(s==="dipbox"||s==="stepbox"?"box":s);return g;};
+const GUSED={};CATALOG.forEach(([n,m])=>gearsOf(n,m).forEach(k=>(GUSED[k]=GUSED[k]||new Set()).add(m)));  // moves the library already does with each gear
+let gearOff=new Set();
+try{const a=JSON.parse(localStorage.getItem("hw-gear")||"null");if(Array.isArray(a))gearOff=new Set(a);else if(Array.isArray(store.gear))gearOff=new Set(store.gear);}catch(e){}
+const hasGear=k=>!gearOff.has(k);
+const gearOk=c=>!!(c&&M[c[1]]&&gearsOf(c[0],c[1]).every(hasGear));
+function gearSync(){if(Array.isArray(store.gear)&&store.gear.join()!==[...gearOff].join()){gearOff=new Set(store.gear);gearKey++;try{localStorage.setItem("hw-gear",JSON.stringify(store.gear));}catch(e){}}}
+function setGear(k,on){on?gearOff.delete(k):gearOff.add(k);gearKey++;store.gear=[...gearOff];try{localStorage.setItem("hw-gear",JSON.stringify(store.gear));}catch(e){}persist();}
+// best name match among library stations doing this move with exactly this gear ("" = no gear: plain stations with a close name)
+function gearCat(move,k,name){
+  const words=s=>s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), a=words(name);let best=null,bs=-1;
+  CATALOG.forEach(c=>{if(c[1]!==move)return;const g=gearsOf(c[0],c[1]);if(k?!g.includes(k):g.length)return;
+    if(!k&&/\bx\b|\+/i.test(c[0]))return;  // not a combo like "10 x Lunge Reach + 2 x Push Ups"
+    const b=words(c[0]),sc=a.filter(x=>b.includes(x)).length/Math.max(a.length,b.length);if(sc>bs){bs=sc;best=c;}});
+  return best&&(k||bs>=.5)?[best[0],best[1]]:null;
+}
+const tidy=s=>s.replace(/\s+/g," ").trim().replace(/^./,c=>c.toUpperCase());
+// one step: replace the missing gear k on this station. Order: same move with a substitute gear (renamed, or a library
+// station), the move without the gear, a pattern stand-in using gear you own, a bodyweight library station with a close name,
+// the bodyweight pattern stand-in, a burpee.
+function gearStep(name,move,k){
+  const G=GEARBY[k]||{sub:[]};
+  for(const s of G.sub){if(!hasGear(s))continue;const S=GEARBY[s];
+    if(S.as){if(gearOk(S.as))return S.as;continue;}
+    if(GUSED[s]&&GUSED[s].has(move)){
+      if(G.words&&G.words.test(name)){const c=[tidy(name.replace(G.words,S.word)),move];if(gearOk(c))return c;}
+      const c=gearCat(move,s,name);if(gearOk(c))return c;}}
+  if(G.strip&&!(G.keep||[]).includes(move)){const c=[tidy(name.replace(G.strip,"")),move];if(gearOk(c))return c;}
+  const alts=GSWAP[move]||[], wt=alts.find(c=>gearsOf(c[0],c[1]).length&&gearOk(c));if(wt)return wt;
+  const c=gearCat(move,"",G.words?name.replace(G.words,""):name);if(gearOk(c))return c;
+  return alts.find(gearOk)||["Burpee","burpee"];
+}
+// a station as it's done with the gear you have; a swapped one is a new array with .was = the original name
+function gearSt(e){
+  if(!e||e[1]===NEWMV)return e;
+  let n=e[0],m=e[1];
+  for(let i=0;i<4;i++){const k=gearsOf(n,m).find(x=>!hasGear(x));if(!k)break;[n,m]=gearStep(n,m,k);}
+  if(n===e[0]&&m===e[1])return e;
+  const s=e[2]?[n,m,e[2]]:[n,m];s.was=e[0];return s;
+}
+// the workout as shown and run: same object when nothing changes, else a cached copy with swapped stations and .swaps
+let gearKey=0;const gearCache=new WeakMap();
+function gearW(w){
+  if(!w||!w.ex||!gearOff.size)return w;
+  const key=gearKey+"|"+w.name+"|"+JSON.stringify(w.ex), c=gearCache.get(w);
+  if(c&&c.key===key)return c.w;
+  const ex=w.ex.map(gearSt), n=ex.filter((e,i)=>e!==w.ex[i]).length, v=n?{...w,ex,swaps:n}:w;
+  gearCache.set(w,{key,w:v});return v;
+}
+const swLabel=e=>e&&e.was?`<small class="sw"><b>Swapped</b> for ${esc(e.was)}</small>`:"";
+function gearPanel(){
+  return `<p class="lk-h">My equipment</p><div class="gear" id="gear" role="group" aria-label="My equipment">
+    ${GEAR.map(g=>`<label><input type="checkbox" data-g="${g.id}"${hasGear(g.id)?" checked":""}><span>${esc(g.label)}</span></label>`).join("")}
+    <p>Stations that need something you don't have are swapped for the closest move you can do.</p></div>`;
+}
+function gearBind(root){root.querySelectorAll("[data-g]").forEach(b=>b.onchange=()=>{setGear(b.dataset.g,b.checked);const y=scrollY;renderList();scrollTo(0,y);
+  const f=document.querySelector(`[data-g="${b.dataset.g}"]`);if(f)f.focus();});}
+
 applyStore();
 // a custom workout left with no stations is dropped once its editor closes
 function prune(keep){W.filter(w=>w.custom&&!w.ex.length&&w.id!==keep).forEach(w=>{W.splice(W.indexOf(w),1);store.custom=store.custom.filter(x=>x.id!==w.id);persist();});}
 function route(){
   const [id,sub]=location.hash.replace("#","").split("/");
   prune(sub==="edit"?id:null);
-  const w=W.find(x=>x.id===id);
+  const w0=W.find(x=>x.id===id), w=sub==="edit"?w0:gearW(w0);  // shown and run with your equipment
   if(w&&sub==="edit") renderEditor(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="start") renderSetup(w); else if(w&&w.ex&&w.ex.some(Boolean)&&sub==="run") renderRun(w); else if(w) renderDetail(w); else renderList();
 }
 window.addEventListener("hashchange",route);
