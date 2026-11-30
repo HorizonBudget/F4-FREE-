@@ -7,6 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Workouts">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>At-Home Workout Library</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -224,7 +226,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ib.del{color:#ff8a8a}
 .tsel{flex:1;min-width:0;max-width:160px;height:44px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 16px var(--body)}
 .bigbtn.danger{background:none;color:#ff8a8a;border:1px solid #5b2f45;margin-top:28px;font-size:18px}
-.picker{position:fixed;inset:0;z-index:20;background:var(--bg)}
+.picker{position:fixed;inset:0;z-index:20;background:var(--bg);overscroll-behavior:contain}
+body.locked{position:fixed;left:0;right:0;overflow:hidden}
 .pk-in{height:100%;max-width:860px;margin:0 auto;display:flex;flex-direction:column;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .pk-in .bar{position:static;padding-top:env(safe-area-inset-top,0px)}
 .pk-in .inp{margin:12px 0 6px;flex:none}
@@ -1740,10 +1743,6 @@ function setIcon(){
   let l=document.querySelector('link[rel="icon"]');
   if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l);}
   l.href="data:image/svg+xml,"+encodeURIComponent(logoSVG(logo));
-  // home-screen icon (iOS wants a PNG): draw the logo to a 180px canvas
-  try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=180;c.getContext("2d").drawImage(im,0,0,180,180);
-    let t=document.querySelector('link[rel="apple-touch-icon"]');if(!t){t=document.createElement("link");t.rel="apple-touch-icon";document.head.appendChild(t);}
-    t.href=c.toDataURL("image/png");}catch(e){}};im.src=l.href;}catch(e){}
 }
 setIcon();
 
@@ -2181,9 +2180,9 @@ function openPicker(w,i){
     <button class="pk-new" id="pknew" hidden></button>
     <div class="pk-list" id="pkl">${CAT.map(([n,m],k)=>`<button class="pk-item" data-k="${k}"><div class="tile"><canvas aria-hidden="true"></canvas></div><span>${esc(n)}${m===NEWMV?`<small class="nm">Animation queued</small>`:""}</span></button>`).join("")}
     <div class="empty" id="pk0" hidden>No matching exercises.</div></div></div>`;
-  app.appendChild(pk);
+  app.appendChild(pk);lockSheet(pk);
   const q=pk.querySelector("#pkq"), list=pk.querySelector("#pkl"), items=[...list.querySelectorAll(".pk-item")];
-  const close=k=>{stopAnim();
+  const close=k=>{unlockSheet();stopAnim();
     if(k==null){const y=scrollY;renderEditor(w);scrollTo(0,y);const b=i<0?document.getElementById("add"):app.querySelector(`[data-i="${i}"] [data-a="swap"]`);if(b)b.focus({preventScroll:true});return;}
     const [n,m]=Array.isArray(k)?k:CAT[k];
     if(i<0)(w.ex=w.ex||[]).push([n,m]); else w.ex[i]=w.ex[i]&&w.ex[i][2]?[n,m,w.ex[i][2]]:[n,m];  // a swap keeps the station's time
@@ -2198,6 +2197,20 @@ function openPicker(w,i){
     const t=q.value.trim();nw.hidden=!t||lc.includes(t.toLowerCase());nw.innerHTML=`${ICON_PLUS}<span>Add “${esc(t)}” as a new exercise</span>`;};
   thumbs(items.map(b=>b.querySelector(".tile")),t=>CAT[+t.parentNode.dataset.k],list);
   q.focus({preventScroll:true});
+}
+
+// full-screen sheets on phones: freeze the page behind (so iOS doesn't scroll it when the keyboard opens) and keep the
+// sheet exactly on the visible area above the keyboard, so its header and search box stay in view
+let lockY=null, lockOff=null;
+function lockSheet(pk){
+  unlockSheet();lockY=scrollY;document.body.style.top=-lockY+"px";document.body.classList.add("locked");
+  const vv=window.visualViewport, fit=()=>{if(!vv||!pk.isConnected)return;pk.style.top=vv.offsetTop+"px";pk.style.height=vv.height+"px";pk.style.bottom="auto";};
+  if(vv){fit();vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);}
+  lockOff=()=>{if(vv){vv.removeEventListener("resize",fit);vv.removeEventListener("scroll",fit);}};
+}
+function unlockSheet(){
+  if(lockY==null)return;const y=lockY;lockY=null;if(lockOff)lockOff();lockOff=null;
+  document.body.classList.remove("locked");document.body.style.top="";scrollTo(0,y);
 }
 
 // paste a list of stations (one per line, like a recording transcript): each line is matched to a library exercise by
@@ -2219,8 +2232,8 @@ function openPaste(w){
     <label class="flbl" for="pstxt">One station per line, in order</label>
     <textarea class="inp paste" id="pstxt" placeholder="Kettlebell Swing&#10;Push Up&#10;Unknown"></textarea>
     <p class="note">Names that match the library get its animation. Others are added as "New move needed". Write Unknown for a station you couldn't read.</p></div>`;
-  app.appendChild(pk);
-  const close=()=>{const y=scrollY;renderEditor(w);scrollTo(0,y);};
+  app.appendChild(pk);lockSheet(pk);
+  const close=()=>{unlockSheet();const y=scrollY;renderEditor(w);scrollTo(0,y);};
   pk.querySelector("#psx").onclick=close;pk.onkeydown=e=>{if(e.key==="Escape")close();};
   pk.querySelector("#psok").onclick=()=>{
     pk.querySelector("#pstxt").value.split(/\n/).forEach(l=>{const st=matchStation(l);if(st!==undefined)(w.ex=w.ex||[]).push(st);});
@@ -2249,8 +2262,8 @@ function openDescribe(w,i,name){
     <label class="flbl" for="dsdesc" style="margin-top:14px;display:block">How is it done?</label>
     <textarea class="inp paste" id="dsdesc" placeholder="Start position, the movement, equipment, how many reps of each part. For example: stand holding one kettlebell, swing it between the legs, snap the hips and punch it overhead, then lower it back.">${esc(r.desc||"")}</textarea>
     <p class="note">Claude animates queued movements the next time it runs (twice a day)${w?". Until then the station shows a stand-in":", and you'll find it in the exercise search when you build a workout"}.</p></div>`;
-  app.appendChild(pk);
-  const close=()=>{if(!w){pk.remove();route();return;}const y=scrollY;renderEditor(w);scrollTo(0,y);};
+  app.appendChild(pk);lockSheet(pk);
+  const close=()=>{unlockSheet();if(!w){pk.remove();route();return;}const y=scrollY;renderEditor(w);scrollTo(0,y);};
   pk.querySelector("#dsx").onclick=close;pk.onkeydown=e=>{if(e.key==="Escape")close();};
   pk.querySelector("#dsok").onclick=()=>{
     const n=pk.querySelector("#dsname").value.trim().replace(/\s+/g," "), d=pk.querySelector("#dsdesc").value.trim();
@@ -2463,6 +2476,7 @@ applyStore();
 // a custom workout left with no stations is dropped once its editor closes
 function prune(keep){W.filter(w=>w.custom&&!w.ex.length&&w.id!==keep).forEach(w=>{W.splice(W.indexOf(w),1);store.custom=store.custom.filter(x=>x.id!==w.id);persist();});}
 function route(){
+  unlockSheet();document.querySelectorAll(".picker").forEach(x=>x.remove());
   const [id,sub]=location.hash.replace("#","").split("/");
   prune(sub==="edit"?id:null);
   if(id==="history"){const e=sub&&logs().find(x=>x.id===sub);return e?renderLogEntry(e):renderHistory();}
