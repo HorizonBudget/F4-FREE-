@@ -36,6 +36,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.4;min-height:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+#app{padding-top:env(safe-area-inset-top,0px)}  /* start below the status bar / notch, so the top bar isn't hidden under it */
 .wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:56px;border-bottom:1px solid var(--line)}
 .bar h1{margin:0;text-align:center;font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:.06em;text-transform:uppercase;text-wrap:balance}
