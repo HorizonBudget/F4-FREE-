@@ -161,6 +161,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .last{color:var(--accent)}
 .logp{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 0}
 .logp .inp{width:auto;flex:1;min-width:150px;color-scheme:dark}
+/* iOS draws date fields with its own box: reset it and center the date vertically and horizontally */
+.logp input[type=date]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;text-align:center;line-height:46px;padding:0 12px}
+.logp input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0;line-height:46px}
+.logp input[type=date]::-webkit-datetime-edit{padding:0;line-height:46px}
 .logp .start{height:48px}
 .cal-h{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px}
 .cal-h h3{margin:0;font:700 22px/1 var(--display);letter-spacing:.06em;text-transform:uppercase}
