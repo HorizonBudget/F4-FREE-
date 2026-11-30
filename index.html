@@ -1747,6 +1747,10 @@ function setIcon(){
   let l=document.querySelector('link[rel="icon"]');
   if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l);}
   l.href="data:image/svg+xml,"+encodeURIComponent(logoSVG(logo));
+  // home-screen icon follows the chosen logo: draw it (square; the phone rounds the corners) to a 180px PNG
+  try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=180;c.getContext("2d").drawImage(im,0,0,180,180);
+    let t=document.querySelector('link[rel="apple-touch-icon"]');if(!t){t=document.createElement("link");t.rel="apple-touch-icon";document.head.appendChild(t);}
+    t.href=c.toDataURL("image/png");}catch(e){}};im.src="data:image/svg+xml,"+encodeURIComponent(logoSVG(logo).replace('rx="112"','rx="0"'));}catch(e){}
 }
 setIcon();
 

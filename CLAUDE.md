@@ -20,7 +20,7 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 ## Browser version (GitHub Pages)
 The repo is public with Pages on: https://horizonbudget.github.io/F4-FREE-/ serves `index.html` from `main` (updates a minute after each push). Keep the `<!doctype>`/viewport head at the top of index.html, or phones render it at desktop width. Outside Claude there's no app database, so data stays in that browser's localStorage.
 - Device settings must survive updates: never rename the localStorage keys (`hw-gear`, `hw-outfit`, `hw-logo`, `hw-filter`, `hw-cat`, `hw-sort`, `hw-mine`, `hw-timer`, `hw-custom`), the `store` fields, workout `id`s or `GEAR` ids. Only add new keys/fields, with defaults for old saves.
-- Home-screen icon: `apple-touch-icon.png` + `manifest.webmanifest` (`icon-192/512.png`), the Sunrise Home Interval Ring. Full-screen sheets (picker, paste, describe) call `lockSheet(pk)`/`unlockSheet()` so iOS doesn't scroll the page when the keyboard opens.
+- Home-screen icon: `setIcon()` points `apple-touch-icon` at a PNG of the chosen logo (static `apple-touch-icon.png`, Sunrise, is the fallback; `manifest.webmanifest` uses `icon-192/512.png`). Full-screen sheets (picker, paste, describe) call `lockSheet(pk)`/`unlockSheet()` so iOS doesn't scroll the page when the keyboard opens.
 
 ## Layout
 - `index.html` is the source of truth. It contains the data, the poses, the engine and the UI.
