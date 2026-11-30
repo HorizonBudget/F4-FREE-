@@ -17,6 +17,10 @@ The artifact also carries a full copy of the files, as a backup. The page is `in
 - To save, republish to the same URL with `files` for anything that changed. A publish that leaves files out keeps them.
 - Node isn't installed. Run checks in the built-in browser: serve the folder with `python -m http.server`, then use `javascript_tool` against the page globals (`P`, `M`, `PREP`, `sample`, `fk3`, `lowest`).
 
+## Browser version (GitHub Pages)
+The repo is public with Pages on: https://horizonbudget.github.io/F4-FREE-/ serves `index.html` from `main` (updates a minute after each push). Keep the `<!doctype>`/viewport head at the top of index.html, or phones render it at desktop width. Outside Claude there's no app database, so data stays in that browser's localStorage.
+- Device settings must survive updates: never rename the localStorage keys (`hw-gear`, `hw-outfit`, `hw-logo`, `hw-filter`, `hw-cat`, `hw-sort`, `hw-mine`, `hw-timer`, `hw-custom`), the `store` fields, workout `id`s or `GEAR` ids. Only add new keys/fields, with defaults for old saves.
+
 ## Layout
 - `index.html` is the source of truth. It contains the data, the poses, the engine and the UI.
 - `tools/check.js` is the anatomy checker. It flags elbows or knees that bend backward (flex below -8 or above 160). Run `npm run check`; empty output means it passed.
